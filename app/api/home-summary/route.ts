@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { readSensorHistory } from "@/lib/sensor-history";
+
+function bounds(values: Array<number | null>) {
+  const valid = values.filter((value): value is number => value !== null && Number.isFinite(value));
+  return valid.length ? [Math.min(...valid), Math.max(...valid)] : null;
+}
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -114,8 +120,12 @@ export async function GET() {
           updatedAt &&
           Date.now() - new Date(updatedAt).getTime() < 5 * 60 * 1000;
 
+        const history = await readSensorHistory(deviceId, "12 hours").catch(() => []);
         return {
           id,
+          temperatureRange: bounds(history.map((point) => point.temp)),
+          humidityRange: bounds(history.map((point) => point.humidity)),
+          motorRange: bounds(history.map((point) => point.motorGraph)),
           heating: heatingById.get(id)?.relay_state ?? null,
           ductTemp: heatingById.get(id)?.duct_temp ?? null,
           temp: online ? temp : 0,

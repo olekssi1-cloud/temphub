@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 type Sensor = {
+  temperatureRange?: [number, number] | null;
+  humidityRange?: [number, number] | null;
+  motorRange?: [number, number] | null;
   id: number;
   temp: number;
   updatedAt: string | null;
@@ -71,6 +74,15 @@ function getWifiColor(level: number) {
 function getCoolingColor(sensor: Sensor) {
   if (!sensor.online) return "#94a3b8";
   return sensor.cooling ? "#2563eb" : "#64748b";
+}
+
+function HistoryRange({ range, digits = 1 }: { range?: [number, number] | null; digits?: number }) {
+  return <div style={minMaxStyle} title="Мінімум / максимум за 12 годин">
+    {range ? <>
+      <span style={{ color: "#2563eb" }}>{formatValue(range[0], digits)}</span>/
+      <span style={{ color: "#dc2626" }}>{formatValue(range[1], digits)}</span>
+    </> : "—"}
+  </div>;
 }
 
 export default function HomePage() {
@@ -295,27 +307,14 @@ export default function HomePage() {
                     >
                       {formatValue(sensor.temp)}°
                     </div>
-                    <div style={minMaxStyle}>
-                      <span style={{ color: "#2563eb" }}>
-                        {formatValue(sensor.min24)}
-                      </span>
-                      /
-                      <span style={{ color: "#dc2626" }}>
-                        {formatValue(sensor.max24)}
-                      </span>
-                    </div>
+                    <HistoryRange range={sensor.temperatureRange} />
                   </div>
 
                   <div style={valueCellStyle}>
                     <div style={mainValueStyle}>
                       {formatValue(sensor.humidity)}%
                     </div>
-                    <div style={minMaxStyle}>
-                      <span style={{ color: "#2563eb" }}>0.0</span>/
-                      <span style={{ color: "#dc2626" }}>
-                        {formatValue(sensor.humidity)}
-                      </span>
-                    </div>
+                    <HistoryRange range={sensor.humidityRange} />
                   </div>
 
                   <div style={valueCellStyle}>
@@ -337,7 +336,7 @@ export default function HomePage() {
                         >
                           {isManual ? "Ручне" : `${Math.round(sensor.rpm)}%`}
                         </div>
-                        <div style={minMaxStyle}>10/100</div>
+                        <HistoryRange range={sensor.motorRange} digits={0} />
                       </>
                     )}
                   </div>
