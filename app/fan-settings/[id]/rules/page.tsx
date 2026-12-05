@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeToggle, siteTheme as theme, type SiteTheme } from "../../../components/SiteTheme";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -16,15 +18,12 @@ export default function FanRulesEditorPage() {
   const router = useRouter();
   const deviceId = String(id ?? "1");
 
-  const [dark, setDark] = useState(false);
   const [startupSeconds, setStartupSeconds] = useState("20");
   const [startupPercent, setStartupPercent] = useState("50");
   const [rows, setRows] = useState<Row[]>(Array.from({ length: EMPTY_ROWS }, () => ({ temp: "", percent: "" })));
   const [sensor, setSensor] = useState<Sensor | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const theme = dark ? darkTheme : lightTheme;
 
   useEffect(() => {
     async function loadProfile() {
@@ -178,7 +177,7 @@ export default function FanRulesEditorPage() {
             <h1 style={titleStyle}>Правила вентилятора</h1>
             <div style={{ ...subtitleStyle, color: theme.muted }}>{sensorNames[deviceId] ?? `Компʼютер ${deviceId}`}</div>
           </div>
-          <button type="button" onClick={() => setDark((v) => !v)} style={{ ...themeButtonStyle, background: theme.card, color: theme.text, borderColor: theme.border }}>{dark ? "🌙" : "☀️"}</button>
+          <ThemeToggle />
         </header>
 
         <section style={{ ...topInfoCardStyle, background: theme.card, borderColor: theme.border }}>
@@ -228,19 +227,16 @@ export default function FanRulesEditorPage() {
   );
 }
 
-function BottomLink({ href, icon, text, active, theme }: { href: string; icon: string; text: string; active: boolean; theme: typeof lightTheme }) {
+function BottomLink({ href, icon, text, active, theme }: { href: string; icon: string; text: string; active: boolean; theme: SiteTheme }) {
   return <Link href={href} style={{ ...bottomLinkStyle, color: active ? "#2563eb" : theme.muted }}><div style={{ fontSize: 24, lineHeight: 1 }}>{icon}</div><div>{text}</div></Link>;
 }
 
-const lightTheme = { bg: "#f8fafc", card: "#ffffff", nav: "#ffffff", text: "#0f172a", muted: "#64748b", border: "#e5e7eb", input: "#ffffff", header: "#f1f5f9" };
-const darkTheme = { bg: "#07111f", card: "rgba(15,23,42,0.94)", nav: "rgba(15,23,42,0.98)", text: "#f8fafc", muted: "#cbd5e1", border: "rgba(148,163,184,0.22)", input: "rgba(15,23,42,0.88)", header: "rgba(30,41,59,0.8)" };
 const pageStyle: CSSProperties = { height: "100dvh", overflow: "hidden", paddingBottom: 76 };
 const screenStyle: CSSProperties = { height: "calc(100dvh - 76px)", maxWidth: 560, margin: "0 auto", padding: "8px 10px", display: "flex", flexDirection: "column", overflow: "hidden" };
 const headerStyle: CSSProperties = { display: "grid", gridTemplateColumns: "74px 1fr 50px", alignItems: "center", gap: 8, marginBottom: 7, flex: "0 0 auto" };
 const backButtonStyle: CSSProperties = { textDecoration: "none", fontWeight: 900, fontSize: 15 };
 const titleStyle: CSSProperties = { margin: 0, fontSize: "clamp(20px,5vw,26px)", fontWeight: 950, lineHeight: 1.05, textAlign: "center" };
 const subtitleStyle: CSSProperties = { marginTop: 3, fontSize: 14, fontWeight: 800, textAlign: "center" };
-const themeButtonStyle: CSSProperties = { height: 44, borderRadius: 14, border: "1px solid", fontSize: 21 };
 const topInfoCardStyle: CSSProperties = { border: "1px solid", borderRadius: 15, padding: "8px 10px", marginBottom: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, flex: "0 0 auto" };
 const topInfoValueStyle: CSSProperties = { display: "block", marginTop: 4, fontSize: 17, fontWeight: 950 };
 const rulesCardStyle: CSSProperties = { border: "1px solid", borderRadius: 18, overflow: "hidden", boxShadow: "0 8px 22px rgba(15,23,42,0.06)", flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" };

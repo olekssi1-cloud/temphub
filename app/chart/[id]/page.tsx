@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeToggle } from "../../components/SiteTheme";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -50,8 +52,8 @@ const sensorNames: Record<string, string> = {
   "4": "Супорос 3",
   "5": "Відгодівля",
   "6": "Карантин",
-  "7": "Подвір'я",
   "8": "Дорощування",
+  "7": "Подвір'я",
 };
 
 function normalizeHistory(input: unknown): HistoryPoint[] {
@@ -412,9 +414,7 @@ export default function ChartPage() {
             <div style={subtitleStyle}>{sensorNames[id] ?? `Сенсор ${id}`}</div>
           </div>
 
-          <button type="button" style={themeButtonStyle}>
-            ☀️🌙
-          </button>
+          <ThemeToggle />
         </div>
 
         <div style={periodGridStyle}>
@@ -427,9 +427,9 @@ export default function ChartPage() {
                 background:
                   period === p.key
                     ? "linear-gradient(135deg,#7c3aed,#6d28d9)"
-                    : "white",
-                color: period === p.key ? "white" : "#0f172a",
-                borderColor: period === p.key ? "#7c3aed" : "#e5e7eb",
+                    : "var(--surface)",
+                color: period === p.key ? "white" : "var(--foreground)",
+                borderColor: period === p.key ? "#7c3aed" : "var(--line)",
               }}
             >
               {p.label}
@@ -438,9 +438,9 @@ export default function ChartPage() {
         </div>
 
         <div style={cardGridStyle}>
-          <div style={metricCardStyle("#dbeafe")}>
+          <div style={metricCardStyle("var(--blue-line)")}>
             <div style={metricTitleStyle}>🌡 Темп.</div>
-            <div style={{ ...metricValueStyle, color: "#0284c7" }}>
+            <div style={{ ...metricValueStyle, color: "var(--metric-blue)" }}>
               {tempStats.last.toFixed(1)}°
             </div>
             <div style={metricSmallStyle}>
@@ -448,9 +448,9 @@ export default function ChartPage() {
             </div>
           </div>
 
-          <div style={metricCardStyle("#dcfce7")}>
+          <div style={metricCardStyle("var(--green-line)")}>
             <div style={metricTitleStyle}>💧 Волог.</div>
-            <div style={{ ...metricValueStyle, color: "#16a34a" }}>
+            <div style={{ ...metricValueStyle, color: "var(--metric-green)" }}>
               {humidityStats.last.toFixed(1)}%
             </div>
             <div style={metricSmallStyle}>
@@ -458,9 +458,9 @@ export default function ChartPage() {
             </div>
           </div>
 
-          <div style={metricCardStyle("#ffedd5")}>
+          <div style={metricCardStyle("var(--orange-line)")}>
             <div style={metricTitleStyle}>🌀 Двигун</div>
-            <div style={{ ...metricValueStyle, color: "#ea580c" }}>
+            <div style={{ ...metricValueStyle, color: "var(--metric-orange)" }}>
               {motorCurrent}
             </div>
             <div style={metricSmallStyle}>
@@ -471,7 +471,7 @@ export default function ChartPage() {
 
         <div style={chartBoxStyle}>
           <div style={checkboxRowStyle}>
-            <label style={{ ...checkLabelStyle, color: "#0284c7" }}>
+            <label style={{ ...checkLabelStyle, color: "var(--metric-blue)" }}>
               <input
                 type="checkbox"
                 checked={showTemp}
@@ -480,7 +480,7 @@ export default function ChartPage() {
               Температура
             </label>
 
-            <label style={{ ...checkLabelStyle, color: "#16a34a" }}>
+            <label style={{ ...checkLabelStyle, color: "var(--metric-green)" }}>
               <input
                 type="checkbox"
                 checked={showHumidity}
@@ -489,7 +489,7 @@ export default function ChartPage() {
               Вологість
             </label>
 
-            <label style={{ ...checkLabelStyle, color: "#ea580c" }}>
+            <label style={{ ...checkLabelStyle, color: "var(--metric-orange)" }}>
               <input
                 type="checkbox"
                 checked={showMotor}
@@ -519,9 +519,9 @@ export default function ChartPage() {
                     }}
                     style={{
                       ...zoomButtonStyle,
-                      background: active ? "#0f172a" : "#f8fafc",
-                      color: active ? "white" : "#0f172a",
-                      borderColor: active ? "#0f172a" : "#e5e7eb",
+                      background: active ? "var(--selected)" : "var(--background)",
+                      color: active ? "white" : "var(--foreground)",
+                      borderColor: active ? "var(--selected)" : "var(--line)",
                     }}
                   >
                     {button.label}
@@ -605,12 +605,12 @@ export default function ChartPage() {
                         y1={y}
                         x2={chart.width - chart.margin.right}
                         y2={y}
-                        stroke="#e5e7eb"
+                        stroke="var(--line)"
                       />
                       <text
                         x={chart.width - chart.margin.right + 10}
                         y={y + 4}
-                        fill="#64748b"
+                        fill="var(--muted)"
                         fontSize="13"
                       >
                         {tick}%
@@ -627,7 +627,7 @@ export default function ChartPage() {
                       key={`t-${tick}`}
                       x={chart.margin.left - 8}
                       y={y + 4}
-                      fill="#64748b"
+                      fill="var(--muted)"
                       fontSize="13"
                       textAnchor="end"
                     >
@@ -641,7 +641,7 @@ export default function ChartPage() {
                     key={index}
                     x={tick.x}
                     y={chart.height - 10}
-                    fill="#64748b"
+                    fill="var(--muted)"
                     fontSize="13"
                     textAnchor="middle"
                   >
@@ -654,7 +654,7 @@ export default function ChartPage() {
                   y1={chart.margin.top}
                   x2={chart.margin.left}
                   y2={chart.height - chart.margin.bottom}
-                  stroke="#cbd5e1"
+                  stroke="var(--line-strong)"
                   strokeWidth="1.5"
                 />
 
@@ -663,7 +663,7 @@ export default function ChartPage() {
                   y1={chart.margin.top}
                   x2={chart.width - chart.margin.right}
                   y2={chart.height - chart.margin.bottom}
-                  stroke="#cbd5e1"
+                  stroke="var(--line-strong)"
                   strokeWidth="1.5"
                 />
 
@@ -708,7 +708,7 @@ export default function ChartPage() {
                       y1={chart.margin.top}
                       x2={tooltip.x}
                       y2={chart.height - chart.margin.bottom}
-                      stroke="#334155"
+                      stroke="var(--secondary)"
                       strokeDasharray="5 5"
                       strokeWidth="2"
                     />
@@ -770,8 +770,8 @@ export default function ChartPage() {
 const pageStyle: CSSProperties = {
   height: "100dvh",
   overflow: "hidden",
-  background: "#f1f5f9",
-  color: "#0f172a",
+  background: "var(--surface-raised)",
+  color: "var(--foreground)",
 };
 
 const screenStyle: CSSProperties = {
@@ -792,7 +792,7 @@ const topBarStyle: CSSProperties = {
 };
 
 const backStyle: CSSProperties = {
-  color: "#0f172a",
+  color: "var(--foreground)",
   textDecoration: "none",
   fontSize: 34,
   fontWeight: 900,
@@ -809,20 +809,8 @@ const titleStyle: CSSProperties = {
 const subtitleStyle: CSSProperties = {
   fontSize: "clamp(14px, 3.6vw, 20px)",
   marginTop: 3,
-  color: "#64748b",
+  color: "var(--muted)",
   lineHeight: 1,
-};
-
-const themeButtonStyle: CSSProperties = {
-  width: 70,
-  height: 34,
-  borderRadius: 999,
-  background: "white",
-  border: "1px solid #e5e7eb",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  fontSize: 18,
 };
 
 const periodGridStyle: CSSProperties = {
@@ -832,7 +820,7 @@ const periodGridStyle: CSSProperties = {
 };
 
 const periodButtonStyle: CSSProperties = {
-  border: "1px solid #e5e7eb",
+  border: "1px solid var(--line)",
   borderRadius: 12,
   padding: "9px 4px",
   cursor: "pointer",
@@ -848,7 +836,7 @@ const cardGridStyle: CSSProperties = {
 
 function metricCardStyle(borderColor: string): CSSProperties {
   return {
-    background: "white",
+    background: "var(--surface)",
     border: `1px solid ${borderColor}`,
     borderRadius: 14,
     padding: "8px 6px",
@@ -872,7 +860,7 @@ const metricValueStyle: CSSProperties = {
 };
 
 const metricSmallStyle: CSSProperties = {
-  color: "#64748b",
+  color: "var(--muted)",
   fontSize: "clamp(10px, 2.8vw, 13px)",
   marginTop: 7,
   lineHeight: 1.2,
@@ -880,9 +868,9 @@ const metricSmallStyle: CSSProperties = {
 };
 
 const chartBoxStyle: CSSProperties = {
-  background: "white",
+  background: "var(--surface)",
   borderRadius: 18,
-  border: "1px solid #e5e7eb",
+  border: "1px solid var(--line)",
   padding: 8,
   boxShadow: "0 8px 22px rgba(15,23,42,0.07)",
   flex: "1 1 auto",
@@ -910,8 +898,8 @@ const checkLabelStyle: CSSProperties = {
 
 
 const zoomPanelStyle: CSSProperties = {
-  background: "#f8fafc",
-  border: "1px solid #e5e7eb",
+  background: "var(--background)",
+  border: "1px solid var(--line)",
   borderRadius: 14,
   padding: "7px",
   marginBottom: 6,
@@ -944,7 +932,7 @@ const sliderRowStyle: CSSProperties = {
 const sliderLabelStyle: CSSProperties = {
   fontSize: 11,
   fontWeight: 900,
-  color: "#475569",
+  color: "var(--secondary)",
 };
 
 const rangeStyle: CSSProperties = {
@@ -955,7 +943,7 @@ const rangeStyle: CSSProperties = {
 const zoomValueStyle: CSSProperties = {
   fontSize: 11,
   textAlign: "right",
-  color: "#0f172a",
+  color: "var(--foreground)",
 };
 
 const resetZoomButtonStyle: CSSProperties = {
@@ -976,13 +964,13 @@ const chartAreaStyle: CSSProperties = {
 
 const emptyStyle: CSSProperties = {
   padding: 20,
-  color: "#64748b",
+  color: "var(--muted)",
   fontWeight: 700,
 };
 
 const tooltipStyle: CSSProperties = {
-  background: "white",
-  border: "1px solid #cbd5e1",
+  background: "var(--surface)",
+  border: "1px solid var(--line-strong)",
   borderRadius: 12,
   padding: 10,
   boxShadow: "0 12px 30px rgba(0,0,0,0.18)",
@@ -994,8 +982,8 @@ const navBoxStyle: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "repeat(3, 1fr)",
   gap: 6,
-  background: "white",
-  border: "1px solid #e5e7eb",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 16,
   overflow: "hidden",
   flex: "0 0 auto",
@@ -1004,7 +992,7 @@ const navBoxStyle: CSSProperties = {
 const navStyle: CSSProperties = {
   textAlign: "center",
   padding: "9px 4px",
-  color: "#0f172a",
+  color: "var(--foreground)",
   textDecoration: "none",
   fontWeight: 900,
   fontSize: "clamp(11px, 3vw, 14px)",

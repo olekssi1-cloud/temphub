@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeToggle, siteTheme as theme, type SiteTheme } from "../../components/SiteTheme";
+
 import Link from "next/link";
 import HeatingSettings from "../../components/HeatingSettings";
 import type { HeatingSave } from "../../components/HeatingSettings";
@@ -40,8 +42,6 @@ export default function FanSettingsPage() {
   const { id } = useParams();
   const deviceId = String(id ?? "1");
 
-  const [dark, setDark] = useState(false);
-
   const [startupSeconds, setStartupSeconds] = useState("20");
   const [pulse, setPulse] = useState({
     enabled: false, threshold: "30", percent: "40", duration: "60", period: "300",
@@ -72,8 +72,6 @@ export default function FanSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const heatingSave = useRef<HeatingSave>(null);
-
-  const theme = dark ? darkTheme : lightTheme;
 
   useEffect(() => {
     async function loadAll() {
@@ -765,20 +763,7 @@ export default function FanSettingsPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              setDark((value) => !value)
-            }
-            style={{
-              ...themeButtonStyle,
-              background: theme.card,
-              color: theme.text,
-              borderColor: theme.border,
-            }}
-          >
-            {dark ? "🌙" : "☀️"}
-          </button>
+          <ThemeToggle />
         </header>
 
         <section
@@ -1331,7 +1316,7 @@ function StatusItem({
   icon: string;
   label: string;
   value: string;
-  theme: typeof lightTheme;
+  theme: SiteTheme;
 }) {
   return (
     <div
@@ -1371,7 +1356,7 @@ function BottomLink({
   icon: string;
   text: string;
   active: boolean;
-  theme: typeof lightTheme;
+  theme: SiteTheme;
 }) {
   return (
     <Link
@@ -1396,28 +1381,6 @@ function BottomLink({
     </Link>
   );
 }
-
-const lightTheme = {
-  bg: "#f8fafc",
-  card: "#ffffff",
-  nav: "#ffffff",
-  text: "#0f172a",
-  muted: "#64748b",
-  border: "#e5e7eb",
-  input: "#ffffff",
-  header: "#f1f5f9",
-};
-
-const darkTheme = {
-  bg: "#07111f",
-  card: "rgba(15,23,42,0.94)",
-  nav: "rgba(15,23,42,0.98)",
-  text: "#f8fafc",
-  muted: "#cbd5e1",
-  border: "rgba(148,163,184,0.22)",
-  input: "rgba(15,23,42,0.88)",
-  header: "rgba(30,41,59,0.8)",
-};
 
 const pageStyle: CSSProperties = {
   height: "100dvh",
@@ -1465,13 +1428,6 @@ const subtitleStyle: CSSProperties = {
   marginTop: 3,
   fontSize: 15,
   fontWeight: 800,
-};
-
-const themeButtonStyle: CSSProperties = {
-  height: 44,
-  borderRadius: 14,
-  border: "1px solid",
-  fontSize: 21,
 };
 
 const cardStyle: CSSProperties = {

@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeToggle } from "../../components/SiteTheme";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,8 +22,8 @@ const sensorNames: Record<string, string> = {
   "4": "Супорос 3",
   "5": "Відгодівля",
   "6": "Карантин",
-  "7": "Подвірʼя",
   "8": "Дорощування",
+  "7": "Подвірʼя",
 };
 
 function formatKyivDateTime(value: string) {
@@ -81,8 +83,8 @@ export default function DisconnectsPage() {
     <main
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(180deg,#091225,#0c1630)",
-        color: "white",
+        background: "var(--background)",
+        color: "var(--foreground)",
         padding: 20,
       }}
     >
@@ -93,28 +95,33 @@ export default function DisconnectsPage() {
             justifyContent: "space-between",
             alignItems: "center",
             marginBottom: 20,
+            gap: 12,
+            flexWrap: "wrap",
           }}
         >
           <div>
-            <h1 style={{ fontSize: 38, margin: 0 }}>Відключення за 48 годин</h1>
+            <h1 style={{ fontSize: "clamp(24px, 6vw, 38px)", margin: 0 }}>Відключення за 48 годин</h1>
             <div style={{ marginTop: 8, opacity: 0.8 }}>
               {sensorNames[id] ?? `Сенсор ${id}`}
             </div>
           </div>
 
-          <Link
-            href="/"
-            style={{
-              background: "#173a84",
-              padding: "12px 18px",
-              borderRadius: 14,
-              color: "white",
-              textDecoration: "none",
-              fontWeight: 700,
-            }}
-          >
-            Назад
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Link
+              href="/"
+              style={{
+                background: "#173a84",
+                padding: "12px 18px",
+                borderRadius: 14,
+                color: "white",
+                textDecoration: "none",
+                fontWeight: 700,
+              }}
+            >
+              Назад
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
 
         {loading ? (
@@ -122,8 +129,9 @@ export default function DisconnectsPage() {
         ) : items.length === 0 ? (
           <div
             style={{
-              background: "#10214f",
+              background: "var(--surface)",
               padding: 20,
+              border: "1px solid var(--line)",
               borderRadius: 20,
               fontSize: 18,
             }}
@@ -136,7 +144,8 @@ export default function DisconnectsPage() {
               <div
                 key={item.id}
                 style={{
-                  background: item.active ? "#5b1d28" : "#10214f",
+                  background: item.active ? "var(--outage-active)" : "var(--surface)",
+                  border: "1px solid var(--line)",
                   borderRadius: 20,
                   padding: 20,
                   display: "grid",

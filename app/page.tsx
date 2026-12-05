@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeToggle } from "./components/SiteTheme";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -45,8 +47,9 @@ const sensorNames: Record<number, string> = {
   8: "Дорощування",
 };
 
+const yardId = 7;
 const fanIds = [1, 2, 3, 4, 5, 6, 8];
-const allIds = [...fanIds, 7];
+const allIds = [...fanIds, yardId];
 
 function formatValue(value: number | null | undefined, digits = 1) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) {
@@ -66,22 +69,22 @@ function getWifiLevel(sensor: Sensor) {
 }
 
 function getWifiColor(level: number) {
-  if (level >= 8) return "#16a34a";
+  if (level >= 8) return "var(--metric-green)";
   if (level >= 5) return "#f59e0b";
-  if (level >= 1) return "#dc2626";
+  if (level >= 1) return "var(--metric-red)";
   return "#94a3b8";
 }
 
 function getCoolingColor(sensor: Sensor) {
   if (!sensor.online) return "#94a3b8";
-  return sensor.cooling ? "#2563eb" : "#64748b";
+  return sensor.cooling ? "var(--metric-indigo)" : "var(--muted)";
 }
 
 function HistoryRange({ range, digits = 1 }: { range?: [number, number] | null; digits?: number }) {
   return <div style={minMaxStyle} title="Мінімум / максимум за 12 годин">
     {range ? <>
-      <span style={{ color: "#2563eb" }}>{formatValue(range[0], digits)}</span>/
-      <span style={{ color: "#dc2626" }}>{formatValue(range[1], digits)}</span>
+      <span style={{ color: "var(--metric-indigo)" }}>{formatValue(range[0], digits)}</span>/
+      <span style={{ color: "var(--metric-red)" }}>{formatValue(range[1], digits)}</span>
     </> : "—"}
   </div>;
 }
@@ -215,9 +218,7 @@ export default function HomePage() {
             <div style={subtitleStyle}>Список відділів</div>
           </div>
 
-          <button type="button" style={themeButtonStyle}>
-            ☀️🌙
-          </button>
+          <ThemeToggle />
         </header>
 
         <section style={summaryGridStyle}>
@@ -241,14 +242,14 @@ export default function HomePage() {
               <div style={headCellStyle}>🌡</div>
               <div style={headCellStyle}>💧</div>
               <div style={headCellStyle}>
-                <FanIcon size={24} color="#334155" />
+                <FanIcon size={24} color="var(--secondary)" />
               </div>
               <div style={headCellStyle}>❄️</div>
               <div style={headCellStyle} aria-label="Опалення" title="Опалення">🔥</div>
             </div>
 
             {rows.map((sensor) => {
-              const isYard = sensor.id === 7;
+              const isYard = sensor.id === yardId;
               const isManual = sensor.mode === "manual";
               const wifiLevel = getWifiLevel(sensor);
               const wifiColor = getWifiColor(wifiLevel);
@@ -286,7 +287,7 @@ export default function HomePage() {
                         <span
                           style={{
                             ...dotStyle,
-                            background: sensor.online ? "#16a34a" : "#dc2626",
+                            background: sensor.online ? "var(--metric-green)" : "var(--metric-red)",
                           }}
                         />
                         {sensor.online ? "Онлайн" : "Офлайн"}
@@ -303,7 +304,7 @@ export default function HomePage() {
                     <div
                       style={{
                         ...mainValueStyle,
-                        color: sensor.online ? "#0f172a" : "#dc2626",
+                        color: sensor.online ? "var(--foreground)" : "var(--metric-red)",
                       }}
                     >
                       {formatValue(sensor.temp)}°
@@ -329,7 +330,7 @@ export default function HomePage() {
                         <div
                           style={{
                             ...mainValueStyle,
-                            color: isManual ? "#f59e0b" : "#16a34a",
+                            color: isManual ? "#f59e0b" : "var(--metric-green)",
                             fontSize: isManual
                               ? "clamp(13px,3.4vw,18px)"
                               : undefined,
@@ -372,7 +373,7 @@ export default function HomePage() {
                     )}
                   </div>
                   <div style={valueCellStyle}>
-                    <div style={{ ...mainValueStyle, fontSize: 12, color: sensor.heating === true ? "#b45309" : "#64748b" }}>
+                    <div style={{ ...mainValueStyle, fontSize: 12, color: sensor.heating === true ? "var(--metric-orange)" : "var(--muted)" }}>
                       {sensor.heating == null ? "—" : sensor.heating ? "ON" : "OFF"}
                     </div>
                     {sensor.ductTemp != null && <div style={minMaxStyle}>{formatValue(sensor.ductTemp)}°</div>}
@@ -384,11 +385,11 @@ export default function HomePage() {
         )}
 
         <section style={legendStyle}>
-          <LegendItem color="#16a34a" text="Онлайн" />
-          <LegendItem color="#dc2626" text="Офлайн" />
+          <LegendItem color="var(--metric-green)" text="Онлайн" />
+          <LegendItem color="var(--metric-red)" text="Офлайн" />
           <LegendItem color="#f59e0b" text="Ручне" />
-          <LegendItem color="#16a34a" text="% авто" />
-          <LegendItem color="#2563eb" text="Охол." />
+          <LegendItem color="var(--metric-green)" text="% авто" />
+          <LegendItem color="var(--metric-indigo)" text="Охол." />
         </section>
 
         <nav style={bottomNavStyle}>
@@ -424,7 +425,7 @@ function SummaryCard({
     <div
       style={{
         ...summaryCardStyle,
-        borderColor: danger ? "#fecaca" : "#dbeafe",
+        borderColor: danger ? "var(--red-line)" : "var(--blue-line)",
       }}
     >
       <div style={summaryIconStyle}>{icon}</div>
@@ -515,8 +516,8 @@ function WifiIcon({
 
 const pageStyle: CSSProperties = {
   minHeight: "100dvh",
-  background: "#f8fafc",
-  color: "#0f172a",
+  background: "var(--background)",
+  color: "var(--foreground)",
 };
 
 const screenStyle: CSSProperties = {
@@ -536,7 +537,7 @@ const menuButtonStyle: CSSProperties = {
   border: "none",
   background: "transparent",
   fontSize: 30,
-  color: "#0f172a",
+  color: "var(--foreground)",
 };
 
 const titleStyle: CSSProperties = {
@@ -549,17 +550,8 @@ const titleStyle: CSSProperties = {
 const subtitleStyle: CSSProperties = {
   marginTop: 4,
   fontSize: "clamp(14px,4vw,20px)",
-  color: "#64748b",
+  color: "var(--muted)",
   fontWeight: 700,
-};
-
-const themeButtonStyle: CSSProperties = {
-  border: "1px solid #e5e7eb",
-  background: "white",
-  borderRadius: 999,
-  height: 38,
-  fontSize: 18,
-  boxShadow: "0 4px 12px rgba(15,23,42,0.08)",
 };
 
 const summaryGridStyle: CSSProperties = {
@@ -570,8 +562,8 @@ const summaryGridStyle: CSSProperties = {
 };
 
 const summaryCardStyle: CSSProperties = {
-  background: "white",
-  border: "1px solid #e5e7eb",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 14,
   padding: "8px 4px",
   textAlign: "center",
@@ -591,7 +583,7 @@ const summaryIconStyle: CSSProperties = {
 const summaryLabelStyle: CSSProperties = {
   marginTop: 4,
   fontSize: "clamp(10px,2.8vw,13px)",
-  color: "#64748b",
+  color: "var(--muted)",
   fontWeight: 800,
   lineHeight: 1.1,
 };
@@ -604,8 +596,8 @@ const summaryValueStyle: CSSProperties = {
 };
 
 const tableWrapStyle: CSSProperties = {
-  background: "white",
-  border: "1px solid #e5e7eb",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 16,
   overflow: "hidden",
   boxShadow: "0 8px 22px rgba(15,23,42,0.06)",
@@ -614,8 +606,8 @@ const tableWrapStyle: CSSProperties = {
 const tableHeaderStyle: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "minmax(82px,1.28fr) repeat(4,minmax(0,.64fr)) minmax(38px,.5fr)",
-  background: "#f1f5f9",
-  borderBottom: "1px solid #e5e7eb",
+  background: "var(--surface-raised)",
+  borderBottom: "1px solid var(--line)",
 };
 
 const headCellLeftStyle: CSSProperties = {
@@ -629,7 +621,7 @@ const headCellStyle: CSSProperties = {
   fontSize: "clamp(14px,3.4vw,17px)",
   fontWeight: 950,
   textAlign: "center",
-  borderLeft: "1px solid #e5e7eb",
+  borderLeft: "1px solid var(--line)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -639,9 +631,9 @@ const rowStyle: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "minmax(82px,1.28fr) repeat(4,minmax(0,.64fr)) minmax(38px,.5fr)",
   minHeight: 86,
-  color: "#0f172a",
+  color: "var(--foreground)",
   textDecoration: "none",
-  borderBottom: "1px solid #e5e7eb",
+  borderBottom: "1px solid var(--line)",
 };
 
 const departmentCellStyle: CSSProperties = {
@@ -674,7 +666,7 @@ const nameStyle: CSSProperties = {
 
 const noteStyle: CSSProperties = {
   fontSize: 10,
-  color: "#64748b",
+  color: "var(--muted)",
   marginTop: 1,
 };
 
@@ -684,7 +676,7 @@ const statusStyle: CSSProperties = {
   alignItems: "center",
   gap: 5,
   fontSize: "clamp(10px,2.8vw,13px)",
-  color: "#64748b",
+  color: "var(--muted)",
   fontWeight: 800,
 };
 
@@ -694,7 +686,7 @@ const wifiStyle: CSSProperties = {
   alignItems: "center",
   gap: 5,
   fontSize: "clamp(10px,2.8vw,13px)",
-  color: "#475569",
+  color: "var(--secondary)",
   fontWeight: 900,
   whiteSpace: "nowrap",
 };
@@ -712,7 +704,7 @@ const valueCellStyle: CSSProperties = {
   flexDirection: "column",
   justifyContent: "center",
   textAlign: "center",
-  borderLeft: "1px solid #e5e7eb",
+  borderLeft: "1px solid var(--line)",
   padding: "4px 2px",
   minWidth: 0,
 };
@@ -733,8 +725,8 @@ const minMaxStyle: CSSProperties = {
 
 const legendStyle: CSSProperties = {
   marginTop: 10,
-  background: "white",
-  border: "1px solid #e5e7eb",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 14,
   padding: "8px",
   display: "grid",
@@ -749,7 +741,7 @@ const legendItemStyle: CSSProperties = {
   gap: 4,
   fontSize: "clamp(10px,2.8vw,13px)",
   fontWeight: 800,
-  color: "#475569",
+  color: "var(--secondary)",
 };
 
 const legendDotStyle: CSSProperties = {
@@ -764,8 +756,8 @@ const bottomNavStyle: CSSProperties = {
   marginTop: 10,
   display: "grid",
   gridTemplateColumns: "repeat(2, 1fr)",
-  background: "white",
-  border: "1px solid #e5e7eb",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 16,
   overflow: "hidden",
 };
@@ -773,16 +765,16 @@ const bottomNavStyle: CSSProperties = {
 const bottomNavItemStyle: CSSProperties = {
   textAlign: "center",
   padding: "11px 6px",
-  color: "#0f172a",
+  color: "var(--foreground)",
   textDecoration: "none",
   fontWeight: 950,
   fontSize: "clamp(12px,3.2vw,15px)",
-  borderLeft: "1px solid #e5e7eb",
+  borderLeft: "1px solid var(--line)",
 };
 
 const loadingStyle: CSSProperties = {
-  background: "white",
-  border: "1px solid #e5e7eb",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 16,
   padding: 20,
   textAlign: "center",
