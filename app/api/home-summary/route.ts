@@ -7,6 +7,11 @@ export const revalidate = 0;
 export async function GET() {
   try {
     const sensorIds = [1, 2, 3, 4, 5, 6, 7, 8];
+    const heatingRows = await sql`
+      SELECT device_id, relay_state, duct_temp FROM heating_settings
+      WHERE reported_at > now() - interval '5 minutes'
+    `.catch(() => []);
+    const heatingById = new Map(heatingRows.map((row) => [Number(row.device_id), row] as const));
 
     const sensors = await Promise.all(
       sensorIds.map(async (id) => {
@@ -111,6 +116,8 @@ export async function GET() {
 
         return {
           id,
+          heating: heatingById.get(id)?.relay_state ?? null,
+          ductTemp: heatingById.get(id)?.duct_temp ?? null,
           temp: online ? temp : 0,
           updatedAt,
           min24: online ? min24 : 0,

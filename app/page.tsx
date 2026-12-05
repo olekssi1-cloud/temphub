@@ -15,6 +15,8 @@ type Sensor = {
   humidity: number;
   mode: string;
   cooling?: boolean | null;
+  heating?: boolean | null;
+  ductTemp?: number | null;
   wifi_level?: number | null;
   wifiLevel?: number | null;
   wifi_rssi?: number | null;
@@ -229,6 +231,7 @@ export default function HomePage() {
                 <FanIcon size={24} color="#334155" />
               </div>
               <div style={headCellStyle}>❄️</div>
+              <div style={headCellStyle} aria-label="Опалення" title="Опалення">🔥</div>
             </div>
 
             {rows.map((sensor) => {
@@ -368,6 +371,12 @@ export default function HomePage() {
                         </div>
                       </>
                     )}
+                  </div>
+                  <div style={valueCellStyle}>
+                    <div style={{ ...mainValueStyle, fontSize: 12, color: sensor.heating === true ? "#b45309" : "#64748b" }}>
+                      {sensor.heating == null ? "—" : sensor.heating ? "ON" : "OFF"}
+                    </div>
+                    {sensor.ductTemp != null && <div style={minMaxStyle}>{formatValue(sensor.ductTemp)}°</div>}
                   </div>
                 </Link>
               );
@@ -605,7 +614,7 @@ const tableWrapStyle: CSSProperties = {
 
 const tableHeaderStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "1.28fr 0.64fr 0.64fr 0.64fr 0.64fr",
+  gridTemplateColumns: "minmax(82px,1.28fr) repeat(4,minmax(0,.64fr)) minmax(38px,.5fr)",
   background: "#f1f5f9",
   borderBottom: "1px solid #e5e7eb",
 };
@@ -629,7 +638,7 @@ const headCellStyle: CSSProperties = {
 
 const rowStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "1.28fr 0.64fr 0.64fr 0.64fr 0.64fr",
+  gridTemplateColumns: "minmax(82px,1.28fr) repeat(4,minmax(0,.64fr)) minmax(38px,.5fr)",
   minHeight: 86,
   color: "#0f172a",
   textDecoration: "none",

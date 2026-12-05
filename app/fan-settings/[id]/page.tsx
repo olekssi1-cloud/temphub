@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HeatingSettings from "../../components/HeatingSettings";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
@@ -1172,6 +1173,8 @@ export default function FanSettingsPage() {
             />
           </div>
         </section>
+
+        <HeatingSettings key={deviceId} deviceId={deviceId} theme={theme} />
 
         <section
           style={{
