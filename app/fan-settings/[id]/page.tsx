@@ -71,7 +71,14 @@ export default function FanSettingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
   const heatingSave = useRef<HeatingSave>(null);
+
+  useEffect(() => {
+    if (!showSaved) return;
+    const timeout = window.setTimeout(() => setShowSaved(false), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [showSaved]);
 
   useEffect(() => {
     async function loadAll() {
@@ -579,6 +586,7 @@ export default function FanSettingsPage() {
       }));
 
     setSaving(true);
+    setShowSaved(false);
 
     try {
       const fanRes = await fetch(
@@ -689,7 +697,7 @@ export default function FanSettingsPage() {
         alert(`Вентиляцію, охолодження та сирену збережено. Опалення: ${error instanceof Error ? error.message : "помилка збереження"}`);
         return;
       }
-      alert("Налаштування збережено ✅");
+      setShowSaved(true);
     } catch (error) {
       console.error(error);
 
@@ -1264,6 +1272,14 @@ export default function FanSettingsPage() {
         </div>
       </div>
 
+      <div role="status" style={saveNoticeStyle}>
+        {showSaved && (
+          <span style={saveNoticeBubbleStyle}>
+            Налаштування збережено
+          </span>
+        )}
+      </div>
+
       <nav
         style={{
           ...bottomNavStyle,
@@ -1651,6 +1667,28 @@ const actionButtonStyle: CSSProperties = {
   color: "white",
   fontSize: "clamp(11px,3.1vw,14px)",
   fontWeight: 950,
+};
+
+const saveNoticeStyle: CSSProperties = {
+  position: "fixed",
+  bottom: "calc(80px + env(safe-area-inset-bottom))",
+  left: 12,
+  right: 12,
+  textAlign: "center",
+  pointerEvents: "none",
+  zIndex: 51,
+};
+
+const saveNoticeBubbleStyle: CSSProperties = {
+  display: "inline-block",
+  padding: "9px 14px",
+  borderRadius: 12,
+  border: `1px solid ${theme.border}`,
+  background: theme.card,
+  color: theme.text,
+  boxShadow: "0 4px 16px rgba(0,0,0,0.22)",
+  fontSize: 14,
+  fontWeight: 700,
 };
 
 const bottomNavStyle: CSSProperties = {
