@@ -250,6 +250,9 @@ export default function HomePage() {
                   style={rowStyle}
                 >
                   <div style={departmentCellStyle}>
+                    <div style={nameStyle}>
+                      {sensorNames[sensor.id] ?? `Відділ ${sensor.id}`}
+                    </div>
                     <div
                       style={{
                         ...iconCircleStyle,
@@ -264,10 +267,6 @@ export default function HomePage() {
                     </div>
 
                     <div style={{ minWidth: 0 }}>
-                      <div style={nameStyle}>
-                        {sensorNames[sensor.id] ?? `Відділ ${sensor.id}`}
-                      </div>
-
                       {isYard && <div style={noteStyle}>без вентилятора</div>}
 
                       <div style={statusStyle}>
@@ -646,16 +645,18 @@ const rowStyle: CSSProperties = {
 };
 
 const departmentCellStyle: CSSProperties = {
-  display: "flex",
+  display: "grid",
+  gridTemplateColumns: "30px minmax(0, 1fr)",
+  alignContent: "center",
   alignItems: "center",
-  gap: 7,
+  gap: "4px 5px",
   padding: "8px 6px",
   minWidth: 0,
 };
 
 const iconCircleStyle: CSSProperties = {
-  width: 36,
-  height: 36,
+  width: 30,
+  height: 30,
   borderRadius: 999,
   display: "grid",
   placeItems: "center",
@@ -664,12 +665,11 @@ const iconCircleStyle: CSSProperties = {
 };
 
 const nameStyle: CSSProperties = {
-  fontSize: "clamp(13px,3.7vw,18px)",
+  gridColumn: "1 / -1",
+  fontSize: "clamp(12px,3.2vw,18px)",
   fontWeight: 950,
   lineHeight: 1.05,
-  whiteSpace: "nowrap",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
+  overflowWrap: "break-word",
 };
 
 const noteStyle: CSSProperties = {
