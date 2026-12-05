@@ -33,6 +33,7 @@ const sensorNames: Record<string, string> = {
   "4": "Супорос 3",
   "5": "Відгодівля",
   "6": "Карантин",
+  "8": "Дорощування",
 };
 
 export default function FanSettingsPage() {

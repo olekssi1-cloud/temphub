@@ -42,10 +42,11 @@ const sensorNames: Record<number, string> = {
   5: "Відгодівля",
   6: "Карантин",
   7: "Подвірʼя",
+  8: "Дорощування",
 };
 
-const allIds = [1, 2, 3, 4, 5, 6, 7];
-const fanIds = [1, 2, 3, 4, 5, 6];
+const fanIds = [1, 2, 3, 4, 5, 6, 8];
+const allIds = [...fanIds, 7];
 
 function formatValue(value: number | null | undefined, digits = 1) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) {

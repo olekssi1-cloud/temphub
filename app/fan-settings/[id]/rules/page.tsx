@@ -9,7 +9,7 @@ type Row = { temp: string; percent: string };
 type Sensor = { id: number; temp: number; rpm: number; online: boolean };
 
 const EMPTY_ROWS = 50;
-const sensorNames: Record<string, string> = { "1": "Опорос", "2": "Супорос 1", "3": "Супорос 2", "4": "Супорос 3", "5": "Відгодівля", "6": "Карантин" };
+const sensorNames: Record<string, string> = { "1": "Опорос", "2": "Супорос 1", "3": "Супорос 2", "4": "Супорос 3", "5": "Відгодівля", "6": "Карантин", "8": "Дорощування" };
 
 export default function FanRulesEditorPage() {
   const { id } = useParams();

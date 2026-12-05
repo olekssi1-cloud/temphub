@@ -51,6 +51,7 @@ const sensorNames: Record<string, string> = {
   "5": "Відгодівля",
   "6": "Карантин",
   "7": "Подвір'я",
+  "8": "Дорощування",
 };
 
 function normalizeHistory(input: unknown): HistoryPoint[] {
