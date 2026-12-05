@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import HeatingSettings from "../../components/HeatingSettings";
+import type { HeatingSave } from "../../components/HeatingSettings";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
 type Row = {
@@ -69,6 +70,7 @@ export default function FanSettingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const heatingSave = useRef<HeatingSave>(null);
 
   const theme = dark ? darkTheme : lightTheme;
 
@@ -551,6 +553,7 @@ export default function FanSettingsPage() {
   }
 
   async function save() {
+    if (saving) return;
     if (!validateFanSettings()) {
       return;
     }
@@ -562,6 +565,8 @@ export default function FanSettingsPage() {
     if (!validateAlarmSettings()) {
       return;
     }
+    const saveHeating = heatingSave.current?.prepare();
+    if (saveHeating === false) return;
 
     const validRows = rows
       .filter(
@@ -679,9 +684,13 @@ export default function FanSettingsPage() {
         return;
       }
 
-      alert(
-        "Налаштування збережено ✅"
-      );
+      try {
+        await saveHeating?.();
+      } catch (error) {
+        alert(`Вентиляцію, охолодження та сирену збережено. Опалення: ${error instanceof Error ? error.message : "помилка збереження"}`);
+        return;
+      }
+      alert("Налаштування збережено ✅");
     } catch (error) {
       console.error(error);
 
@@ -1174,7 +1183,7 @@ export default function FanSettingsPage() {
           </div>
         </section>
 
-        <HeatingSettings key={deviceId} deviceId={deviceId} theme={theme} />
+        <HeatingSettings key={deviceId} deviceId={deviceId} theme={theme} ref={heatingSave} saving={saving} />
 
         <section
           style={{

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useImperativeHandle, useState } from "react";
+import type { Ref } from "react";
+
+export type HeatingSave = { prepare: () => (() => Promise<void>) | false };
 
 type Settings = {
   enabled: boolean;
@@ -12,16 +15,19 @@ type Settings = {
 };
 
 type Props = {
+  ref: Ref<HeatingSave>;
+  saving: boolean;
   deviceId: string;
   theme: { card: string; border: string; text: string; input: string };
 };
 
-export default function HeatingSettings({ deviceId, theme }: Props) {
+export default function HeatingSettings({ deviceId, theme, ref, saving }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [on, setOn] = useState("");
   const [off, setOff] = useState("");
   const [message, setMessage] = useState("Завантаження…");
-  const [saving, setSaving] = useState(false);
+  const [original, setOriginal] = useState<Settings | null>(null);
+  const [token, setToken] = useState("");
 
   useEffect(() => {
     const abort = new AbortController();
@@ -34,6 +40,7 @@ export default function HeatingSettings({ deviceId, theme }: Props) {
       .then((data) => {
         if (abort.signal.aborted) return;
         setSettings(data);
+        setOriginal(data);
         setOn(String(data.on_temp));
         setOff(String(data.off_temp));
         setMessage("");
@@ -44,36 +51,43 @@ export default function HeatingSettings({ deviceId, theme }: Props) {
     return () => abort.abort();
   }, [deviceId]);
 
-  async function save() {
-    if (!settings || saving) return;
+  const dirty = !!settings && !!original && (
+    settings.enabled !== original.enabled || settings.notify_on_stop !== original.notify_on_stop ||
+    on !== String(original.on_temp) || off !== String(original.off_temp)
+  );
+
+  useImperativeHandle(ref, () => ({ prepare }));
+
+  function prepare() {
+    if (!settings || !dirty) return async () => {};
     const start = Number(on.replace(",", "."));
     const stop = Number(off.replace(",", "."));
     if (!on.trim() || !off.trim() || !Number.isFinite(start) || !Number.isFinite(stop) ||
         stop < 0 || start > 100 || start <= stop) {
       setMessage("Введи пороги від 0 до 100 °C. Пуск має бути вищим за стоп.");
-      return;
+      return false as const;
     }
-    const token = window.prompt("Код доступу до налаштувань опалення");
-    if (!token) return;
-    setSaving(true);
+    if (!token.trim()) {
+      setMessage("Введи код доступу для змін опалення.");
+      return false as const;
+    }
     setMessage("");
-    try {
+    const snapshot = settings;
+    return async () => {
       const res = await fetch("/api/heating-settings", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token.trim()}` },
         body: JSON.stringify({
-          device_id: Number(deviceId), enabled: settings.enabled, on_temp: start,
-          off_temp: stop, notify_on_stop: settings.notify_on_stop,
+          device_id: Number(deviceId), enabled: snapshot.enabled, on_temp: start,
+          off_temp: stop, notify_on_stop: snapshot.notify_on_stop,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setMessage("Збережено на сайті.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Помилка збереження");
-    } finally {
-      setSaving(false);
-    }
+      setOriginal({ ...snapshot, on_temp: start, off_temp: stop });
+      setOn(String(start));
+      setOff(String(stop));
+    };
   }
 
   return (
@@ -93,9 +107,12 @@ export default function HeatingSettings({ deviceId, theme }: Props) {
         </div>
         <label><input type="checkbox" checked={settings.notify_on_stop}
           onChange={(event) => setSettings({ ...settings, notify_on_stop: event.target.checked })} /> Сповіщення на телефон</label>
-        <button type="button" onClick={save} style={{ justifySelf: "start", borderRadius: 8, padding: "8px 12px", background: "#15803d", color: "white", fontWeight: 700 }}>
-          {saving ? "Збереження…" : "Зберегти опалення"}
-        </button>
+        {dirty && <label style={{ display: "grid", gap: 4 }}>
+          Код доступу до опалення
+          <input type="password" autoComplete="off" value={token}
+            onChange={(event) => setToken(event.target.value)}
+            style={{ padding: 8, borderRadius: 8, color: theme.text, background: theme.input, border: `1px solid ${theme.border}` }} />
+        </label>}
       </fieldset>}
       <div role="status">{message}</div>
     </section>
