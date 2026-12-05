@@ -39,9 +39,6 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!authorized(request, process.env.HEATING_ADMIN_TOKEN)) {
-    return reply({ error: "Перевір код доступу до опалення" }, 401);
-  }
   const body = await request.json().catch(() => null);
   const { device_id: id, enabled, on_temp: on, off_temp: off, notify_on_stop: notify } = body ?? {};
   if (!validId(id) || typeof enabled !== "boolean" || typeof notify !== "boolean" ||

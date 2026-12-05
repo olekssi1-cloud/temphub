@@ -27,7 +27,6 @@ export default function HeatingSettings({ deviceId, theme, ref, saving }: Props)
   const [off, setOff] = useState("");
   const [message, setMessage] = useState("Завантаження…");
   const [original, setOriginal] = useState<Settings | null>(null);
-  const [token, setToken] = useState("");
 
   useEffect(() => {
     const abort = new AbortController();
@@ -67,16 +66,12 @@ export default function HeatingSettings({ deviceId, theme, ref, saving }: Props)
       setMessage("Введи пороги від 0 до 100 °C. Пуск має бути вищим за стоп.");
       return false as const;
     }
-    if (!token.trim()) {
-      setMessage("Введи код доступу для змін опалення.");
-      return false as const;
-    }
     setMessage("");
     const snapshot = settings;
     return async () => {
       const res = await fetch("/api/heating-settings", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token.trim()}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           device_id: Number(deviceId), enabled: snapshot.enabled, on_temp: start,
           off_temp: stop, notify_on_stop: snapshot.notify_on_stop,
@@ -107,12 +102,6 @@ export default function HeatingSettings({ deviceId, theme, ref, saving }: Props)
         </div>
         <label><input type="checkbox" checked={settings.notify_on_stop}
           onChange={(event) => setSettings({ ...settings, notify_on_stop: event.target.checked })} /> Сповіщення на телефон</label>
-        {dirty && <label style={{ display: "grid", gap: 4 }}>
-          Код доступу до опалення
-          <input type="password" autoComplete="off" value={token}
-            onChange={(event) => setToken(event.target.value)}
-            style={{ padding: 8, borderRadius: 8, color: theme.text, background: theme.input, border: `1px solid ${theme.border}` }} />
-        </label>}
       </fieldset>}
       <div role="status">{message}</div>
     </section>
