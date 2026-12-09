@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       Тому графік також бере температуру з temperature_logs.
       Вологість і двигун підтягуються з найближчого запису sensor_history.
     */
-    const data = await readSensorHistory(deviceId, intervalValue);
+    const data = await readSensorHistory(deviceId, intervalValue, true);
     return makeJson(data);
   } catch (error) {
     return makeJson(

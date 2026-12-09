@@ -1,6 +1,6 @@
 import { sql } from "./db";
 
-export async function readSensorHistory(deviceId: string, intervalValue: string) {
+export async function readSensorHistory(deviceId: string, intervalValue: string, includeHeating = false) {
   const rows = await sql`
     SELECT
       tl.temp AS temp,
@@ -46,13 +46,41 @@ export async function readSensorHistory(deviceId: string, intervalValue: string)
 
   const sourceRows = rows.length > 0 ? rows : fallbackRows;
 
+  const heatingSamples = includeHeating && sourceRows.length
+    ? (await sql`
+        SELECT duct_temp, recorded_at FROM heating_temperature_logs
+        WHERE device_id = CASE WHEN ${deviceId} ~ '^[1-9][0-9]{0,8}$' THEN CAST(${deviceId} AS integer) END
+          AND recorded_at >= NOW() - CAST(${intervalValue} AS interval) - INTERVAL '45 seconds'
+        ORDER BY recorded_at
+      `).map((row) => ({
+        time: new Date(row.recorded_at).getTime(),
+        temp: row.duct_temp === null ? null : Number(row.duct_temp),
+      }))
+    : [];
+  let heatingIndex = 0;
+
   return sourceRows.map((row: any) => {
     const mode = row.mode === "manual" ? "manual" : "auto";
 
     const rpm =
       row.rpm === null || row.rpm === undefined ? null : Number(row.rpm);
 
+    const time = new Date(row.created_at);
+    while (heatingIndex + 1 < heatingSamples.length &&
+        heatingSamples[heatingIndex + 1].time <= time.getTime()) {
+      heatingIndex++;
+    }
+    const before = heatingSamples[heatingIndex];
+    const after = heatingSamples[heatingIndex + 1];
+    const closest = after && Math.abs(after.time - time.getTime()) < Math.abs(before.time - time.getTime())
+      ? after
+      : before;
+    const ductTemp = closest && Math.abs(closest.time - time.getTime()) <= 45_000
+      ? closest.temp
+      : null;
+
     return {
+      ...(includeHeating ? { ductTemp } : {}),
       temp:
         row.temp === null || row.temp === undefined
           ? null
@@ -69,10 +97,7 @@ export async function readSensorHistory(deviceId: string, intervalValue: string)
 
       motorGraph: mode === "manual" ? 10 : rpm,
 
-      time:
-        row.created_at instanceof Date
-          ? row.created_at.toISOString()
-          : new Date(row.created_at).toISOString(),
+      time: time.toISOString(),
     };
   });
 

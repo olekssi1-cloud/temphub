@@ -73,10 +73,16 @@ export async function PUT(request: NextRequest) {
   }
   try {
     await sql`
-      INSERT INTO heating_settings (device_id, relay_state, duct_temp, reported_at)
+      WITH report AS (
+        INSERT INTO heating_settings (device_id, relay_state, duct_temp, reported_at)
       VALUES (${id}, ${relay}, ${temp}, now())
       ON CONFLICT (device_id) DO UPDATE SET relay_state = EXCLUDED.relay_state,
         duct_temp = EXCLUDED.duct_temp, reported_at = EXCLUDED.reported_at
+        RETURNING device_id, duct_temp, reported_at
+      )
+      INSERT INTO heating_temperature_logs (device_id, duct_temp, recorded_at)
+      SELECT device_id, duct_temp, reported_at FROM report
+      WHERE ${event === undefined}
     `;
     if (!event) return reply({ ok: true });
     const claimed = await sql`

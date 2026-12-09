@@ -11,6 +11,7 @@ type PeriodKey = "12h" | "1d" | "3d";
 
 type HistoryPoint = {
   temp: number | null;
+  ductTemp: number | null;
   humidity: number | null;
   rpm: number | null;
   mode: "auto" | "manual";
@@ -65,6 +66,7 @@ function normalizeHistory(input: unknown): HistoryPoint[] {
         item?.temp === null || item?.temp === undefined
           ? null
           : Number(item.temp),
+      ductTemp: item?.ductTemp == null ? null : Number(item.ductTemp),
       humidity:
         item?.humidity === null || item?.humidity === undefined
           ? null
@@ -126,9 +128,9 @@ function minMax(values: Array<number | null>) {
   };
 }
 
-function getTempScale(points: HistoryPoint[]) {
+function getTempScale(points: HistoryPoint[], showHeating: boolean) {
   const values = points
-    .map((p) => p.temp)
+    .flatMap((p) => showHeating ? [p.temp, p.ductTemp] : [p.temp])
     .filter((v): v is number => typeof v === "number" && !Number.isNaN(v));
 
   if (!values.length) return { min: 0, max: 30 };
@@ -150,7 +152,7 @@ function getTempScale(points: HistoryPoint[]) {
 
 function buildPath(
   points: HistoryPoint[],
-  key: "temp" | "humidity" | "motorGraph",
+  key: "temp" | "humidity" | "motorGraph" | "ductTemp",
   valueToY: (value: number) => number,
   width: number,
   margin: { top: number; right: number; bottom: number; left: number }
@@ -199,6 +201,7 @@ export default function ChartPage() {
   const [showTemp, setShowTemp] = useState(true);
   const [showHumidity, setShowHumidity] = useState(true);
   const [showMotor, setShowMotor] = useState(true);
+  const [showHeating, setShowHeating] = useState(false);
 
   const [tooltip, setTooltip] = useState<TooltipState>({
     visible: false,
@@ -331,7 +334,7 @@ export default function ChartPage() {
     const innerHeight = height - margin.top - margin.bottom;
     const innerWidth = width - margin.left - margin.right;
 
-    const tempScale = getTempScale(visiblePoints);
+    const tempScale = getTempScale(visiblePoints, showHeating);
     const tempRange = tempScale.max - tempScale.min || 1;
 
     const tempToY = (value: number) =>
@@ -372,11 +375,12 @@ export default function ChartPage() {
       tempPath,
       humidityPath,
       motorPath,
+      heatingPath: buildPath(visiblePoints, "ductTemp", tempToY, width, margin),
       xTicks,
       tempTicks,
       percentTicks: [0, 25, 50, 75, 100],
     };
-  }, [visiblePoints]);
+  }, [visiblePoints, showHeating]);
 
   function handlePointer(event: PointerEvent<SVGSVGElement>) {
     if (!svgRef.current || !visiblePoints.length) return;
@@ -496,6 +500,14 @@ export default function ChartPage() {
                 onChange={(e) => setShowMotor(e.target.checked)}
               />
               Двигун
+            </label>
+            <label style={{ ...checkLabelStyle, color: "#c24178" }}>
+              <input
+                type="checkbox"
+                checked={showHeating}
+                onChange={(e) => setShowHeating(e.target.checked)}
+              />
+              Булер’ян
             </label>
           </div>
 
@@ -701,6 +713,17 @@ export default function ChartPage() {
                   />
                 )}
 
+                {showHeating && (
+                  <path
+                    d={chart.heatingPath}
+                    fill="none"
+                    stroke="#c24178"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+
                 {tooltip.visible && tooltipPoint && (
                   <>
                     <line
@@ -730,6 +753,12 @@ export default function ChartPage() {
 
                         {showHumidity && (
                           <div>💧 {tooltipPoint.humidity?.toFixed(1)}%</div>
+                        )}
+
+                        {showHeating && (
+                          <div>Булер’ян {tooltipPoint.ductTemp === null
+                            ? "—"
+                            : `${tooltipPoint.ductTemp.toFixed(1)} °C`}</div>
                         )}
 
                         {showMotor && (
