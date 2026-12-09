@@ -11,6 +11,7 @@ type Row = { temp: string; percent: string };
 type Sensor = { id: number; temp: number; rpm: number; online: boolean };
 
 const EMPTY_ROWS = 50;
+const RULES_CLIPBOARD_KEY = "fan-rules-clipboard-v1";
 const sensorNames: Record<string, string> = { "1": "Опорос", "2": "Супорос 1", "3": "Супорос 2", "4": "Супорос 3", "5": "Відгодівля", "6": "Карантин", "8": "Дорощування" };
 
 export default function FanRulesEditorPage() {
@@ -24,6 +25,21 @@ export default function FanRulesEditorPage() {
   const [sensor, setSensor] = useState<Sensor | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [copiedRows, setCopiedRows] = useState<Row[] | null>(null);
+  const [clipboardStatus, setClipboardStatus] = useState("");
+
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem(RULES_CLIPBOARD_KEY);
+      const cached: unknown = stored ? JSON.parse(stored) : null;
+      if (Array.isArray(cached) && cached.length === EMPTY_ROWS &&
+          cached.every((row) => row && typeof row.temp === "string" && typeof row.percent === "string")) {
+        setCopiedRows(cached);
+      }
+    } catch {
+      setCopiedRows(null);
+    }
+  }, []);
 
   useEffect(() => {
     async function loadProfile() {
@@ -138,7 +154,7 @@ export default function FanRulesEditorPage() {
       if (hasTemp !== hasPercent) { alert(`Рядок ${i + 1}: заповни і температуру, і відсоток`); return false; }
       const temp = Number(row.temp);
       const percent = Number(row.percent);
-      if (Number.isNaN(temp)) { alert(`Рядок ${i + 1}: температура має бути числом`); return false; }
+      if (!Number.isFinite(temp)) { alert(`Рядок ${i + 1}: температура має бути числом`); return false; }
       if (!Number.isInteger(percent) || percent < 15 || percent > 100) { alert(`Рядок ${i + 1}: вентилятор має бути від 15 до 100%`); return false; }
       if (usedTemps.has(temp)) { alert(`Рядок ${i + 1}: така температура вже є`); return false; }
       if (lastTemp !== null && temp <= lastTemp) { alert(`Рядок ${i + 1}: температури мають іти по зростанню`); return false; }
@@ -146,6 +162,23 @@ export default function FanRulesEditorPage() {
     }
     if (filledCount < 1) { alert("Потрібно заповнити хоча б одне правило"); return false; }
     return true;
+  }
+
+  function copyRules() {
+    if (!validate()) return;
+    try {
+      sessionStorage.setItem(RULES_CLIPBOARD_KEY, JSON.stringify(rows));
+      setCopiedRows(rows);
+      setClipboardStatus("Правила скопійовано");
+    } catch {
+      setClipboardStatus("Не вдалося скопіювати правила");
+    }
+  }
+
+  function pasteRules() {
+    if (!copiedRows) return;
+    setRows(copiedRows);
+    setClipboardStatus("Правила вставлено. Натисни «Зберегти», щоб застосувати.");
   }
 
   async function save() {
@@ -209,6 +242,17 @@ export default function FanRulesEditorPage() {
             })}
           </div>
         </section>
+
+        <div style={{ ...buttonsRowStyle, gridTemplateColumns: "repeat(2, 1fr)" }}>
+          <button type="button" onClick={copyRules} style={{ ...actionButtonStyle, background: "#2563eb" }}>
+            Копіювати правила
+          </button>
+          <button type="button" onClick={pasteRules} disabled={!copiedRows || saving}
+            style={{ ...actionButtonStyle, background: copiedRows && !saving ? "#2563eb" : "#64748b" }}>
+            Вставити правила
+          </button>
+        </div>
+        {clipboardStatus && <div role="status" style={{ fontSize: 12, marginTop: 4 }}>{clipboardStatus}</div>}
 
         <div style={buttonsRowStyle}>
           <button onClick={clearAll} style={{ ...actionButtonStyle, background: "#dc2626" }}>🗑 Очистити</button>
