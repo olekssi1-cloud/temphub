@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { THEME_STORAGE_KEY } from "../theme";
 import { render } from "./graphic.mjs";
-import { hm, provider, dateName, next } from "./schedule.mjs";
+import { countdown, provider, dateName, next } from "./schedule.mjs";
 import { showDetails } from "./details";
 import { useSchedule } from "./useSchedule";
 import styles from "./schedule.module.css";
@@ -50,6 +50,25 @@ export default function Schedule() {
   const dark = useSyncExternalStore(listenTheme, isDark, () => false);
   const [detail, setDetail] = useState(null);
   const dialog = useRef(null);
+  const screen = useRef(null);
+  const deadline = state?.nextCheckAt;
+  useEffect(() => {
+    if (!deadline) return;
+    // Update just the clock inside the generated SVG, without replacing the
+    // chart, moving keyboard focus or triggering any new network requests.
+    const tick = () => {
+      if (document.hidden) return;
+      const label = screen.current?.querySelector("[data-countdown] text");
+      if (label) label.textContent = countdown(deadline, Date.now());
+    };
+    const timer = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    tick();
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [deadline, tab, mode, dark, state]);
   useEffect(() => {
     const sheet = dialog.current;
     if (detail && sheet && !sheet.open) sheet.showModal();
@@ -61,8 +80,7 @@ export default function Schedule() {
         Завантажуємо графік для Зеленого Кута…
       </p>
     );
-  const { day, today, tomorrow, status, checked, loading } = state;
-  const data = tab ? tomorrow : today;
+  const { day, today, tomorrow, status, loading } = state;
   const problem = status[tab] === "error";
   const model = {
     ...state,
@@ -73,7 +91,6 @@ export default function Schedule() {
     failedToday: status[0] === "error",
     pendingToday: loading[0],
     fetching: loading[tab],
-    notice: !data?.stamp && checked[tab] != null ? "Перевірено о " + hm(checked[tab]) : "",
   };
   const warnings = [];
   for (const i of tab ? [0, 1] : [0]) {
@@ -140,6 +157,7 @@ export default function Schedule() {
         )}
         {/* Only generated SVG goes here. Text and aria labels are escaped in graphic.mjs. */}
         <div
+          ref={screen}
           className={styles.screen}
           onClick={action}
           onKeyDown={action}

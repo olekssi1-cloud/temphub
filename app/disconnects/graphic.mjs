@@ -1,7 +1,6 @@
-import { pad, dateName, next, hm, span, periods, plan } from "./schedule.mjs";
+import { pad, dateName, next, hm, span, periods, plan, checkTime, countdown } from "./schedule.mjs";
 // All display strings pass through esc(). Colors and SVG commands are defined locally.
-const W = 408,
-  H = 947;
+const W = 408;
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -68,6 +67,7 @@ const acts = (id, label, stuff) =>
   "</g>";
 const hit = (x, y, w, h) => rect(x, y, w, h, 5, "transparent");
 const shapes = {
+  check: "M5 12l4.5 4.5L19 7",
   scale: "M3 6v12M7.5 6v12M12 6v12M16.5 6v12M21 6v12",
   dial: "M12 2.2a9.8 9.8 0 1 0 9.8 9.8H17a5 5 0 1 1-5-5Zm3.3.5v6h6a10 10 0 0 0-6-6Z",
   back: "M19.5 12H4m7-7-7 7 7 7",
@@ -387,7 +387,7 @@ function clockFace({ data, mins, tab, day, dark, sub, txt, panel, acc, line, val
   return chart + taps;
 }
 export function render(model) {
-  const { today, tomorrow, mins, dark, tab, notice, fetching } = model,
+  const { today, tomorrow, mins, dark, tab, fetching } = model,
     data = tab ? tomorrow : today;
   const P = plan(today, mins),
     day = plan(data, mins),
@@ -558,9 +558,9 @@ export function render(model) {
     extra = Math.max(0, n - 4) * 48;
   const spiral = model.mode !== "scale",
     lengthen = data ? (spiral ? 267 : 22) : 0;
-  const bottomY = 802 + extra + lengthen,
-    navY = 865 + extra + lengthen,
-    full = H + extra + lengthen;
+  const bottomY = 808 + extra + lengthen,
+    navY = bottomY + 140,
+    full = navY + 82;
   if (data) {
     s += box(16, 370, 376, 171 + lengthen, 18);
     s += t(32, spiral ? 405 : 395, "Добовий графік", 15.9, txt, 700, "start", -0.42);
@@ -731,36 +731,64 @@ export function render(model) {
           t(204, 703, "Перевірити ще раз", 14, white, 700, "middle"),
       );
   }
-  const note = fetching
-    ? "Запит до обленерго…"
-    : notice
-      ? notice
-      : data?.stamp
-        ? "Оновлено " + data.stamp
-        : data
-          ? "Графік на " + dateName(data.day)
-          : "Графік на " + dateName(tab ? d1 : d0);
-  s += acts(
-    "source",
-    "Офіційний графік Полтаваобленерго",
-    hit(20, bottomY, 313, 57) +
-      t(25, bottomY + 22, "Полтаваобленерго", 13.25, link, 700, "start", -0.1) +
-      icon("external", 166, bottomY + 17.5, 15, acc, 2) +
-      t(
-        25,
-        bottomY + 41,
-        note,
-        12.1,
-        model.failed ? (dark ? "#ffd166" : "#a05c0a") : sub,
-        400,
-        "start",
-        -0.15,
-      ),
-  );
+  // Site checks and provider updates are independent, including on the empty tomorrow tab.
+  const checkedAt = model.checked?.[tab];
+  const previous = checkTime(checkedAt, d0);
+  const checkColor = model.failed
+    ? dark
+      ? "#ffd166"
+      : "#975405"
+    : fetching
+      ? link
+      : dark
+        ? "#73e8bc"
+        : "#057759";
+  const title = fetching
+    ? "Перевіряємо графік…"
+    : model.failed
+      ? "Перевірка не вдалася"
+      : data
+        ? "Графік отримано"
+        : "Графік ще не опубліковано";
+  const statusText = fetching || model.failed ? "Остання успішна перевірка" : "Остання перевірка сайтом";
+  const indicator = fetching ? "refresh" : model.failed ? "info" : "check";
+  const badge = fetching
+    ? soft
+    : model.failed
+      ? dark
+        ? "#493420"
+        : "#fff2d8"
+      : dark
+        ? "#123d37"
+        : "#e1f8f0";
+  const sourceStamp = data?.stamp
+    ? "Оновлено " + data.stamp
+    : data
+      ? "Час оновлення невідомий"
+      : "Графік на " + dateName(tab ? d1 : d0);
+  s += box(16, bottomY, 376, 126, 18);
+  s += cir(42, bottomY + 25, 11, badge) + icon(indicator, 42, bottomY + 25, 16, checkColor, 2.5);
+  s += t(61, bottomY + 30, title, 15, checkColor, 700, "start", -0.32);
+  s += t(32, bottomY + 55, statusText, 13, sub, 400, "start", -0.25);
+  s += t(321, bottomY + 55, previous, previous.length > 8 ? 13 : 15, txt, 700, "end", -0.28);
+  s += t(32, bottomY + 78, "Наступна перевірка через", 13, sub, 400, "start", -0.25);
+  s +=
+    '<g data-countdown="true" role="timer" aria-live="off" style="font-variant-numeric:tabular-nums">' +
+    t(321, bottomY + 78, countdown(model.nextCheckAt, model.asOf), 14, link, 700, "end", -0.25) +
+    "</g>";
   s += acts(
     "reload",
     "Перевірити дані обленерго",
-    box(346, bottomY + 6, 40, 40, 13) + icon("refresh", 366, bottomY + 26, 19, acc, 2),
+    rect(334, bottomY + 24, 44, 44, 14, soft) + icon("refresh", 356, bottomY + 46, 21, link, 2.1),
+  );
+  s += sep(32, bottomY + 90, 344);
+  s += acts(
+    "source",
+    "Полтаваобленерго. " + sourceStamp + ". Відкрити офіційний графік",
+    hit(18, bottomY + 90, 370, 36) +
+      t(32, bottomY + 113, "Полтаваобленерго", 13.1, link, 700, "start", -0.19) +
+      icon("external", 171, bottomY + 108.5, 15, link, 2) +
+      t(376, bottomY + 113, sourceStamp, 12.8, sub, 400, "end", -0.19),
   );
   s += box(16, navY, 376, 66, 17) + path("M204 " + (navY + 1) + "v64", line, 0.9);
   s += acts(

@@ -1,7 +1,7 @@
 // Run with node --test app/disconnects/schedule.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clock, hm, next, parseSchedule, plan } from "./schedule.mjs";
+import { checkTime, countdown, clock, hm, next, parseSchedule, plan } from "./schedule.mjs";
 import { render } from "./graphic.mjs";
 
 const date = "2026-12-13";
@@ -75,4 +75,45 @@ test("both modes agree and never assume a missing day has power", () => {
       /00:00–00:30/,
     );
   }
+});
+
+test("site checks and the operator's update remain separate even for unchanged plans", () => {
+  const seen = Date.parse("2026-12-13T08:50:39Z");
+  const m = {
+    day: date,
+    today,
+    mins: 650,
+    tab: 0,
+    checked: [seen, seen + 3000],
+    asOf: seen + 28_000,
+    nextCheckAt: seen + 300_000,
+  };
+  for (const mode of ["spiral", "scale"]) {
+    const view = render({ ...m, mode });
+    assert.match(view, /10:50:39/);
+    assert.match(view, /4 хв 32 с/);
+    assert.match(view, /Оновлено 13.12 о 03:00/);
+    const updated = render({ ...m, mode, checked: [seen + 300_000] });
+    assert.match(updated, /10:55:39/);
+    assert.match(updated, /Оновлено 13.12 о 03:00/);
+    const failed = render({ ...m, mode, failed: true });
+    assert.match(failed, /Перевірка не вдалася/);
+    assert.match(failed, /10:50:39/);
+    const pending = render({ ...m, mode, fetching: true });
+    assert.match(pending, /Перевіряємо графік/);
+    assert.match(pending, /10:50:39/);
+    const empty = render({ ...m, mode, tab: 1 });
+    assert.match(empty, /10:50:42/);
+    assert.doesNotMatch(empty, /Оновлено 13.12 о 03:00/);
+  }
+});
+
+test("previous checks use Kyiv time, show the date across midnight and never count below zero", () => {
+  const t = Date.parse("2026-12-13T21:59:55Z");
+  assert.equal(checkTime(t, date), "23:59:55");
+  assert.equal(checkTime(t, next(date)), "13.12 23:59:55");
+  assert.equal(checkTime(null, date), "—");
+  assert.equal(countdown(t + 300_000, t), "5 хв 00 с");
+  assert.equal(countdown(t + 100, t), "0 хв 01 с");
+  assert.equal(countdown(t, t + 1000), "0 хв 00 с");
 });

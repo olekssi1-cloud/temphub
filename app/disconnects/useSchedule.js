@@ -17,7 +17,11 @@ function readCache(today) {
         typeof item.stamp === "string" && /^\d\d\.\d\d о \d\d:\d\d$/.test(item.stamp)
           ? item.stamp
           : null;
-      records[day] = { day, slots: item.slots, stamp };
+      const checkedAt =
+        Number.isSafeInteger(item.checkedAt) && item.checkedAt > 0 && item.checkedAt <= Date.now()
+          ? item.checkedAt
+          : null;
+      records[day] = { day, slots: item.slots, stamp, checkedAt };
     }
   } catch {
     /* The page also works with storage disabled. */
@@ -53,7 +57,8 @@ export function useSchedule() {
     const status = {},
       checked = {},
       active = new Set();
-    let lastAttempt = 0;
+    let nextCheckAt = 0;
+    let dueTimer;
     function update() {
       if (signal.aborted) return;
       const { day, mins } = time,
@@ -64,7 +69,12 @@ export function useSchedule() {
         today: records[day],
         tomorrow: records[tomorrow],
         status: [status[day], status[tomorrow]],
-        checked: [checked[day], checked[tomorrow]],
+        checked: [
+          checked[day] ?? records[day]?.checkedAt,
+          checked[tomorrow] ?? records[tomorrow]?.checkedAt,
+        ],
+        nextCheckAt,
+        asOf: Date.now(),
         loading: [active.has(day), active.has(tomorrow)],
       });
     }
@@ -90,11 +100,12 @@ export function useSchedule() {
         // An empty response can mean an unpublished day. It must never
         // overwrite an existing plan or be interpreted as uninterrupted supply.
         if (!result && records[day]) throw Error("Empty update");
+        // A successful check can return exactly the same provider timestamp.
+        checked[day] = Date.now();
         if (result) {
-          records[day] = result;
+          records[day] = { ...result, checkedAt: checked[day] };
           save();
         }
-        checked[day] = clock().mins;
         status[day] = result ? "ready" : "empty";
       } catch {
         if (!signal.aborted) status[day] = "error";
@@ -116,10 +127,12 @@ export function useSchedule() {
         time = now;
         update();
       }
-      if (!rolled && !force && Date.now() - lastAttempt < interval) return;
+      if (!rolled && !force && Date.now() < nextCheckAt) return;
       const days = [time.day, next(time.day)].filter((day) => !active.has(day));
       if (!days.length) return;
-      lastAttempt = Date.now();
+      nextCheckAt = Date.now() + interval;
+      clearTimeout(dueTimer);
+      dueTimer = setTimeout(tick, interval);
       for (const day of days) active.add(day);
       update();
       days.forEach(load);
@@ -132,6 +145,7 @@ export function useSchedule() {
     window.addEventListener("pageshow", tick, { signal });
     window.addEventListener("online", refresh.current, { signal });
     return () => {
+      clearTimeout(dueTimer);
       clearTimeout(start);
       clearInterval(timer);
       lifetime.abort();

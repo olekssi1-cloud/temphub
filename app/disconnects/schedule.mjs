@@ -44,6 +44,21 @@ function dateName(d) {
 function hm(m) {
   return pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 }
+
+export function checkTime(timestamp, today) {
+  if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > 8.64e15) return "—";
+  const instant = new Date(timestamp);
+  const { day, mins } = clock(instant);
+  const date = day === today ? "" : day.slice(8) + "." + day.slice(5, 7) + " ";
+  return date + hm(mins) + ":" + pad(instant.getUTCSeconds());
+}
+
+export function countdown(deadline, now) {
+  if (!deadline || !now) return "—";
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  return Math.floor(seconds / 60) + " хв " + pad(seconds % 60) + " с";
+}
+
 function span(m) {
   return [m >= 60 ? Math.floor(m / 60) + " год" : "", m % 60 || !m ? (m % 60) + " хв" : ""]
     .filter(Boolean)
