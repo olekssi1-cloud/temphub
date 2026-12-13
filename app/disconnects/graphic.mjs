@@ -4,7 +4,7 @@ import {
   next,
   hm,
   span,
-  periods,
+  restorationMinute,
   plan,
   checkTime,
   countdown,
@@ -105,10 +105,8 @@ function defs(state) {
   const colors =
     state === 2
       ? ["#301b60", "#9e3b7a", "#f9866c"]
-      : state === 3
-        ? ["#362766", "#86509a", "#ffb05b"]
-        : ["#4120a4", "#6842de", "#9c80ff"];
-  const ridge = state === 2 ? "#551f53" : state === 3 ? "#503473" : "#4420a5";
+      : ["#4120a4", "#6842de", "#9c80ff"];
+  const ridge = state === 2 ? "#551f53" : "#4420a5";
   return (
     '<defs><linearGradient id="sky" x1="0%" y1="60%" x2="100%" y2="5%"><stop stop-color="' +
     colors[0] +
@@ -123,7 +121,6 @@ function defs(state) {
     ridge +
     '" stop-opacity=".6"/></linearGradient>' +
     '<radialGradient id="halo"><stop stop-color="#ffe5ae" stop-opacity=".62"/><stop offset="1" stop-color="#fff4d3" stop-opacity="0"/></radialGradient>' +
-    '<pattern id="amber" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(32)"><rect width="6" height="6" fill="#ffc456"/><rect width="2.3" height="6" fill="#d58c19"/></pattern>' +
     '<clipPath id="heroClip"><rect x="16" y="81" width="376" height="214" rx="22"/></clipPath></defs>'
   );
 }
@@ -280,44 +277,31 @@ function landscape(night, off) {
   for (let i = 0; i < 4; i++) s += rect(349 + 6 * i, 218, 3.2, 4, 0.45, off ? "#a994c0" : "#ffe093");
   return '<g clip-path="url(#heroClip)">' + s + "</g>";
 }
-export const statusWords = ["", "Є світло", "Без світла", "Перемикання"];
+export const statusWords = ["", "Є світло", "Без світла"];
 function eventView(day, mins, tomorrow, dark) {
   const state = day.now.v;
   const event = nextEvent(day, mins, tomorrow);
-  const { minutes, until, note } = event;
+  const { minutes, note } = event;
   const h = Math.floor((minutes ?? 0) / 60);
   const m = (minutes ?? 0) % 60;
-  const value = note ?? (until ? "до " + span(minutes) : h ? h + " год " + pad(m) + " хв" : m + " хв");
-  const fg = dark
-    ? ["", "#87f1cf", "#ffb1b7", "#ffd984"][state]
-    : ["", "#047457", "#ba3547", "#8f5003"][state];
-  const bg = dark
-    ? ["", "#123d37", "#462735", "#4d381d"][state]
-    : ["", "#e1f8f0", "#fff0f1", "#fff2d8"][state];
-  const status = until ? "до " + until : statusWords[state];
+  const value = note ?? (h ? h + " год " + pad(m) + " хв" : m + " хв");
+  const fg = dark ? ["", "#87f1cf", "#ffb1b7"][state] : ["", "#047457", "#ba3547"][state];
+  const bg = dark ? ["", "#123d37", "#462735"][state] : ["", "#e1f8f0", "#fff0f1"][state];
+  const status = statusWords[state];
   const w = state === 2 ? 102 : 96;
   const badge = (x, y) =>
     rect(x - w / 2, y - 12.5, w, 25, 12.5, bg) +
-    (until ? "" : cir(x - w / 2 + 13, y, 3.6, fg)) +
-    t(x + (until ? 0 : 5), y + 4.65, status, 12.5, fg, 700, "middle", -0.21);
+    cir(x - w / 2 + 13, y, 3.6, fg) +
+    t(x + 5, y + 4.65, status, 12.5, fg, 700, "middle", -0.21);
   const description = [event.label, value, status, "За графіком"].join(". ");
-  return { ...event, h, m, value, fg, badge, description };
+  return { ...event, h, m, value, badge, description };
 }
 
 function dialTimer(cx, cy, event, txt, sub) {
-  const { h, m, label, note, until, value, fg, badge } = event;
+  const { h, m, label, note, value, badge } = event;
   let body = t(cx, cy - 31.5, label, label.length > 14 ? 13 : 13.75, sub, 700, "middle", -0.38);
-  if (note || until) {
-    body += t(
-      cx,
-      cy + 7,
-      value,
-      note ? 15.5 : value.length > 9 ? 17 : 22,
-      until ? fg : txt,
-      700,
-      "middle",
-      -0.55,
-    );
+  if (note) {
+    body += t(cx, cy + 7, value, 15.5, txt, 700, "middle", -0.55);
   } else if (h) {
     // Leave room for a two-digit hour count without shrinking short waits.
     const shift = h > 9 ? 7 : 0;
@@ -368,7 +352,7 @@ function clockFace({ data, mins, tab, day, event, dark, sub, txt, panel, acc, li
     taps = "";
   for (let i = 0; i < 48; i++) {
     const m = i * 30,
-      k = +data.slots[i];
+      k = +day.slots[i];
     chart += path(segment(m, inner, outer), panel, 0.85, values[k]);
     taps += acts(
       "slot" + i,
@@ -436,7 +420,7 @@ export function render(model) {
   const { today, tomorrow, mins, dark, tab, fetching } = model,
     data = tab ? tomorrow : today;
   const P = plan(today, mins),
-    day = plan(data, mins),
+    day = tab ? plan(data, mins) : P,
     d0 = model.day,
     d1 = next(d0);
   const bg = dark ? "#0e1422" : "#f5f6fb",
@@ -451,8 +435,7 @@ export function render(model) {
     jade = dark ? "#32cea3" : "#19b68c",
     love = dark ? "#40232f" : "#fff0f1",
     white = "#fff",
-    light = "#edeaff",
-    gold = "url(#amber)";
+    light = "#edeaff";
   const box = (x, y, w, h, r) =>
     rect(x, y + 2, w, h, r, dark ? "#0b101d" : "#edf0f7") + rect(x, y, w, h, r, panel, line, 0.88);
   const sep = (x, y, w) => path("M" + x + " " + y + "h" + w, line, 0.85);
@@ -476,39 +459,24 @@ export function render(model) {
     cir(209, 54, 1.65, sub) +
     t(220, 58.5, "Черга 4.2", 13, acc, 700);
   const status =
-    state === 1
-      ? "За графіком світло є"
-      : state === 2
-        ? "За графіком без світла"
-        : state === 3
-          ? "Час перемикання"
-          : "Стан невідомий";
-  const color = ["#cbc9df", "#68ffd4", "#ffb0ad", "#ffda78"][state];
+    state === 1 ? "За графіком світло є" : state === 2 ? "За графіком без світла" : "Стан невідомий";
+  const color = ["#cbc9df", "#68ffd4", "#ffb0ad"][state];
   const active = P.future;
+  const end = active ? restorationMinute(active, tomorrow) : null;
+  const restoration = end === null ? "Немає даних" : hm(end % 1440);
   let lbl, main, bottom, bar, windowTime;
   if (state === 1 && active) {
     lbl = "Наступне відключення";
     main = hm(active.start);
     bottom = "Через " + span(active.start - mins);
     bar = "Очікуване відновлення";
-    windowTime =
-      active.end === 1440 ? "Немає даних" : hm(active.end) + (P.change ? "–" + hm(P.change.end) : "");
+    windowTime = restoration;
   } else if (state === 2) {
     lbl = "Очікуване відновлення";
-    main =
-      active.end === 1440 ? "Уточнюється" : hm(active.end) + (P.change ? "–" + hm(P.change.end) : "");
-    bottom =
-      active.end === 1440
-        ? "Без світла з " + hm(active.start)
-        : "Ще " + span(active.end - mins) + " за планом";
+    main = restoration;
+    bottom = end === null ? "Без світла з " + hm(active.start) : "Ще " + span(end - mins) + " за планом";
     bar = "Тривалість за графіком";
     windowTime = span(active.end - active.start);
-  } else if (state === 3) {
-    lbl = "Перемикання до";
-    main = hm(P.now.end);
-    bottom = "Світла може не бути";
-    bar = "Наступне відключення";
-    windowTime = active ? hm(active.start) : "Немає даних";
   } else {
     lbl = state ? "Відключень до кінця доби" : "Графік на сьогодні";
     main = state
@@ -521,21 +489,6 @@ export function render(model) {
     bottom = state ? "За даними обленерго" : model.pendingToday ? "Полтаваобленерго" : "Оновіть пізніше";
     bar = "Наступний графік";
     windowTime = tomorrow ? "Опубліковано" : "Очікуємо";
-  }
-  const nextFirst = plan(tomorrow, 0).list[0];
-  if (active?.end === 1440 && state !== 3) {
-    let w = "Немає даних";
-    if (nextFirst?.v === 3) w = "00:00–" + hm(nextFirst.end);
-    if (nextFirst?.v === 1) w = "00:00";
-    if (nextFirst?.v === 2) {
-      const sc = periods(tomorrow.slots)[1];
-      w =
-        nextFirst.end === 1440
-          ? "Немає даних"
-          : hm(nextFirst.end) + (sc?.v === 3 ? "–" + hm(sc.end) : "");
-    }
-    if (state === 2) main = w;
-    else windowTime = w;
   }
   s += rect(16, 84, 376, 214, 22, dark ? "#101729" : "#dddbf4");
   s += rect(16, 81, 376, 214, 22, "url(#sky)") + landscape(night, state === 2);
@@ -573,7 +526,7 @@ export function render(model) {
     "</g>";
   s += acts(
     "return",
-    "Пояснення часу перемикання",
+    "Подробиці графіка відключень",
     hit(16, 238, 376, 57) +
       icon("plug", 43, 266.5, 21, "#dfd9ff", 2.1) +
       t(60, 271, bar, 13.15, light, 400, "start", -0.16) +
@@ -638,7 +591,7 @@ export function render(model) {
       );
     }
     const dx = 344 / 24,
-      values = [null, jade, red, gold];
+      values = [null, jade, red];
     if (spiral) {
       s += clockFace({ data, mins, tab, day, event, dark, sub, txt, panel, acc, line, values });
       s += '<g transform="translate(0 ' + lengthen + ')">';
@@ -649,16 +602,7 @@ export function render(model) {
           event.description,
           rect(32, 433, 344, 60, 13, bg, line, 0.8) +
             t(46, 454, event.label, 13.2, sub, 700, "start", -0.24) +
-            t(
-              45,
-              483,
-              event.value,
-              event.note ? 18 : 24,
-              event.until ? event.fg : txt,
-              700,
-              "start",
-              -0.65,
-            ) +
+            t(45, 483, event.value, event.note ? 18 : 24, txt, 700, "start", -0.65) +
             event.badge(311, 463),
         );
       }
@@ -667,7 +611,7 @@ export function render(model) {
         const y = 415 + h * 47;
         for (let i = 0; i < 24; i++) {
           let idx = i + h * 24,
-            val = data.slots[idx],
+            val = day.slots[idx],
             x = 32 + i * dx;
           s += rect(x + 0.68, y, dx - 1.36, 20, 3.2, values[+val]);
         }
@@ -703,12 +647,10 @@ export function render(model) {
       "legend",
       "Що позначають кольори на графіку",
       hit(23, 502, 362, 35) +
-        rect(32, 513, 11, 11, 3.2, jade) +
-        t(49, 523, "Є світло", 12.35, sub, 400) +
-        rect(124, 513, 11, 11, 3.2, red) +
-        t(141, 523, "Без світла", 12.35, sub, 400) +
-        rect(226, 513, 11, 11, 3.2, gold) +
-        t(243, 523, "Перемикання", 12.35, sub, 400) +
+        rect(86, 513, 11, 11, 3.2, jade) +
+        t(104, 523, "Є світло", 12.35, sub, 400) +
+        rect(211, 513, 11, 11, 3.2, red) +
+        t(229, 523, "Без світла", 12.35, sub, 400) +
         icon("info", 367, 518, 15, sub, 1.75),
     );
     s +=

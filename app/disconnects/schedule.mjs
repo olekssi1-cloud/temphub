@@ -117,35 +117,34 @@ function periods(s) {
   return a;
 }
 function plan(data, minute) {
-  const list = periods(data?.slots);
+  // Keep the operator's original slots in storage. For this queue the local
+  // schedule counts switching (3) as on (1), starting at the end of red.
+  const slots = good(data?.slots) ? data.slots.replaceAll("3", "1") : "";
+  const list = periods(slots);
   const off = list.filter((t) => t.v === 2),
     now = list.find((p) => p.start <= minute && minute < p.end);
   const future = off.find((p) => p.end > minute);
-  const change = now?.v === 3 ? now : list.find((t) => t.start === future?.end && t.v === 3);
-  return { list, off, now, future, change, total: off.reduce((s, p) => s + p.end - p.start, 0) };
+  return { slots, list, off, now, future, total: off.reduce((s, p) => s + p.end - p.start, 0) };
 }
 
-// One target for both views. Count to the start of switching, then show
-// the remaining switching window separately, never as confirmed supply.
+// Midnight is a data boundary. Only use it as a target if the next day
+// confirms the end of this outage. Return minutes relative to today's start.
+export function restorationMinute(outage, tomorrow) {
+  if (outage.end < 1440) return outage.end;
+  const first = plan(tomorrow, 0).now;
+  if (!first || (first.v === 2 && first.end === 1440)) return null;
+  return first.v === 2 ? 1440 + first.end : 1440;
+}
+
 export function nextEvent({ now, future }, minute, tomorrow) {
   if (!now) return null;
-  if (now.v === 3) {
-    return { label: "Перемикання", minutes: now.end - minute, until: hm(now.end) };
-  }
   if (now.v === 1) {
     const start = future?.start ?? plan(tomorrow, 0).future?.start;
     if (start == null) return { label: "До кінця доби", note: "Без відключень" };
     return { label: "До відключення", minutes: (future ? 0 : 1440) + start - minute };
   }
-  let end = now.end;
-  if (end === 1440) {
-    const first = periods(tomorrow?.slots)[0];
-    // Midnight is a data boundary, not necessarily a restoration.
-    if (!first || (first.v === 2 && first.end === 1440)) {
-      return { label: "Ввімкнення", note: "Час невідомий" };
-    }
-    if (first.v === 2) end += first.end;
-  }
+  const end = restorationMinute(now, tomorrow);
+  if (end === null) return { label: "Ввімкнення", note: "Час невідомий" };
   return { label: "До ввімкнення", minutes: end - minute };
 }
 

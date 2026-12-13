@@ -12,7 +12,7 @@ const inter = localFont({
 
 export const metadata: Metadata = {
   title: "Графік відключень · Зелений Кут · 4.2",
-  description: "Планові відключення та час перемикань за даними Полтаваобленерго.",
+  description: "Планові відключення та ввімкнення за даними Полтаваобленерго.",
 };
 
 export default function DisconnectsPage() {
