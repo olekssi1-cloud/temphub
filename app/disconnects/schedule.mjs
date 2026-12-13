@@ -73,14 +73,25 @@ function parseSchedule(html, date) {
     "(?:^|[^0-9])0?" + dateName(date) + " " + date.slice(0, 4) + "(?:[^0-9]|$)",
     "iu",
   );
-  const plain = html
+  // The request for today can also include tomorrow, with its own 4.2 row
+  // and publication time. Match the schedule heading, not the update date.
+  const clean = html
     .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;|&#160;|\s+/g, " ")
-    .replace(/\s+/g, " ");
-  if (!dateWord.test(plain.split(/Оновлено/i)[0].slice(0, 600))) throw Error("day");
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  const sections = clean.split(/<div\b[^>]*\sclass\s*=\s*["'][^"']*\bgpvinfodetail\b[^"']*["'][^>]*>/i);
+  // Older responses contain a single schedule without the day wrapper.
+  if (sections.length > 1) sections.shift();
+  const plainText = (s) =>
+    s.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ");
+  const matching = sections.filter((section) => {
+    const heading = section.split(/<table\b|<tr\b|Оновлено/i, 1)[0];
+    return dateWord.test(plainText(heading).slice(0, 600));
+  });
+  if (matching.length !== 1) throw Error("day");
+  const [section] = matching;
+  const plain = plainText(section);
   let groups = [];
-  for (const m of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+  for (const m of section.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const row = m[1],
       cells = [...row.matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)];
     if (cells.length < 49 || cells[0][2].replace(/<[^>]*>/g, "").trim() !== "4.2") continue;

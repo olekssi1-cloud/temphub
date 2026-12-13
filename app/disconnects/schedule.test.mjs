@@ -44,6 +44,27 @@ test("select only the intended queue, day and correctly ordered slots", () => {
   assert.throws(() => parseSchedule("<b>13 грудня 2026</b>" + row("4.2", slots.slice(1)), date));
 });
 
+test("separate dated schedules even when both were published on the same day", () => {
+  const firstSlots = "311111111222231111111222231111111222223111111222";
+  const secondSlots = "111111111111222223111112222222311112222222311112";
+  const section = (n, line, time) =>
+    '<div class="gpvinfodetail"><b>' + n + " грудня 2026 року</b>" +
+    "<table>" + row("4.2", line) + "</table><div>Оновлено: 13 грудня 2026 " + time + "</div></div>";
+  const first = section(13, firstSlots, "19:01");
+  const second = section(14, secondSlots, "19:49");
+  for (const html of [first + second, second + first]) {
+    assert.deepEqual(parseSchedule(html, date), { day: date, slots: firstSlots, stamp: "13.12 о 19:01" });
+    assert.deepEqual(parseSchedule(html, next(date)), {
+      day: next(date), slots: secondSlots, stamp: "13.12 о 19:49",
+    });
+  }
+  assert.throws(() => parseSchedule(second, date), /day/);
+  assert.throws(() => parseSchedule(first + first, date), /day/);
+  assert.throws(() => parseSchedule(first.replace(">4.2<", ">4.1<") + second, date), /format/);
+  assert.equal(parseSchedule(first.replace(/Оновлено:[^<]+/, "") + second, date).stamp, null);
+  assert.equal(parseSchedule(first + second.replace("gpv-s1", "gpv-s9"), date).slots, firstSlots);
+});
+
 test("keep source data intact but merge switching into the planned on period", () => {
   for (let m = 0; m < 1440; m++)
     assert.equal(plan(today, m).now.v, slots[Math.floor(m / 30)] === "2" ? 2 : 1);
