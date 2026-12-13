@@ -125,4 +125,28 @@ function plan(data, minute) {
   return { list, off, now, future, change, total: off.reduce((s, p) => s + p.end - p.start, 0) };
 }
 
+// One target for both views. Count to the start of switching, then show
+// the remaining switching window separately, never as confirmed supply.
+export function nextEvent({ now, future }, minute, tomorrow) {
+  if (!now) return null;
+  if (now.v === 3) {
+    return { label: "Перемикання", minutes: now.end - minute, until: hm(now.end) };
+  }
+  if (now.v === 1) {
+    const start = future?.start ?? plan(tomorrow, 0).future?.start;
+    if (start == null) return { label: "До кінця доби", note: "Без відключень" };
+    return { label: "До відключення", minutes: (future ? 0 : 1440) + start - minute };
+  }
+  let end = now.end;
+  if (end === 1440) {
+    const first = periods(tomorrow?.slots)[0];
+    // Midnight is a data boundary, not necessarily a restoration.
+    if (!first || (first.v === 2 && first.end === 1440)) {
+      return { label: "Ввімкнення", note: "Час невідомий" };
+    }
+    if (first.v === 2) end += first.end;
+  }
+  return { label: "До ввімкнення", minutes: end - minute };
+}
+
 export { pad, clock, next, dateName, hm, span, good, parseSchedule, plan, periods, provider, endpoint };

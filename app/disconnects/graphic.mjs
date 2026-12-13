@@ -1,4 +1,15 @@
-import { pad, dateName, next, hm, span, periods, plan, checkTime, countdown } from "./schedule.mjs";
+import {
+  pad,
+  dateName,
+  next,
+  hm,
+  span,
+  periods,
+  plan,
+  checkTime,
+  countdown,
+  nextEvent,
+} from "./schedule.mjs";
 // All display strings pass through esc(). Colors and SVG commands are defined locally.
 const W = 408;
 const esc = (s) =>
@@ -270,7 +281,59 @@ function landscape(night, off) {
   return '<g clip-path="url(#heroClip)">' + s + "</g>";
 }
 export const statusWords = ["", "Є світло", "Без світла", "Перемикання"];
-function clockFace({ data, mins, tab, day, dark, sub, txt, panel, acc, line, values }) {
+function eventView(day, mins, tomorrow, dark) {
+  const state = day.now.v;
+  const event = nextEvent(day, mins, tomorrow);
+  const { minutes, until, note } = event;
+  const h = Math.floor((minutes ?? 0) / 60);
+  const m = (minutes ?? 0) % 60;
+  const value = note ?? (until ? "до " + span(minutes) : h ? h + " год " + pad(m) + " хв" : m + " хв");
+  const fg = dark
+    ? ["", "#87f1cf", "#ffb1b7", "#ffd984"][state]
+    : ["", "#047457", "#ba3547", "#8f5003"][state];
+  const bg = dark
+    ? ["", "#123d37", "#462735", "#4d381d"][state]
+    : ["", "#e1f8f0", "#fff0f1", "#fff2d8"][state];
+  const status = until ? "до " + until : statusWords[state];
+  const w = state === 2 ? 102 : 96;
+  const badge = (x, y) =>
+    rect(x - w / 2, y - 12.5, w, 25, 12.5, bg) +
+    (until ? "" : cir(x - w / 2 + 13, y, 3.6, fg)) +
+    t(x + (until ? 0 : 5), y + 4.65, status, 12.5, fg, 700, "middle", -0.21);
+  const description = [event.label, value, status, "За графіком"].join(". ");
+  return { ...event, h, m, value, fg, badge, description };
+}
+
+function dialTimer(cx, cy, event, txt, sub) {
+  const { h, m, label, note, until, value, fg, badge } = event;
+  let body = t(cx, cy - 31.5, label, label.length > 14 ? 13 : 13.75, sub, 700, "middle", -0.38);
+  if (note || until) {
+    body += t(
+      cx,
+      cy + 7,
+      value,
+      note ? 15.5 : value.length > 9 ? 17 : 22,
+      until ? fg : txt,
+      700,
+      "middle",
+      -0.55,
+    );
+  } else if (h) {
+    // Leave room for a two-digit hour count without shrinking short waits.
+    const shift = h > 9 ? 7 : 0;
+    body +=
+      t(cx - 39 + shift, cy + 10, h, h > 9 ? 27 : 33, txt, 700, "end", -1.2) +
+      t(cx - 35 + shift, cy + 9, "год", 14.2, sub, 700, "start", -0.42) +
+      t(cx + 36 + shift / 2, cy + 10, pad(m), h > 9 ? 29 : 32, txt, 700, "end", -1.55) +
+      t(cx + 40 + shift / 2, cy + 9, "хв", 14.2, sub, 700, "start", -0.4);
+  } else {
+    const split = cx + (m < 10 ? -5 : 6);
+    body += t(split, cy + 10, m, 36, txt, 700, "end", -1.3) + t(split + 5, cy + 10, "хв", 17, sub, 700);
+  }
+  return body + badge(cx, cy + 36);
+}
+
+function clockFace({ data, mins, tab, day, event, dark, sub, txt, panel, acc, line, values }) {
   const cx = 204,
     cy = 597,
     outer = 130,
@@ -348,8 +411,7 @@ function clockFace({ data, mins, tab, day, dark, sub, txt, panel, acc, line, val
     line +
     '" stroke-width="1"/>';
   if (!tab) {
-    const a = day.now.v,
-      [mx, my] = pos(mins, 106.5);
+    const [mx, my] = pos(mins, 106.5);
     const stroke = dark ? "#fff" : "#1d1840",
       fill = dark ? "#1d1840" : "#fff";
     const sw = "M" + at(mins, inner - 2) + "L" + at(mins, outer + 2);
@@ -359,24 +421,8 @@ function clockFace({ data, mins, tab, day, dark, sub, txt, panel, acc, line, val
       cir(mx, my, 8.2, fill) +
       cir(mx, my, 6.8, stroke) +
       cir(mx, my, 3.4, fill);
-    const col = dark
-      ? ["", "#87f1cf", "#ffb1b7", "#ffd984"][a]
-      : ["", "#06775c", "#bb293f", "#905100"][a];
-    const pale = dark
-      ? ["", "#123d37", "#462735", "#4d381d"][a]
-      : ["", "#e1f8f0", "#fff0f1", "#fff2d8"][a];
-    const w = a === 3 ? 132 : 112;
-    chart += t(cx, cy - 32, "Зараз", 14, sub, 400, "middle");
-    chart += t(cx, cy + 10, hm(mins), 38, txt, 700, "middle", -1.7);
-    chart +=
-      rect(cx - w / 2, cy + 23, w, 27, 13.5, pale) +
-      cir(cx - w / 2 + 14, cy + 36.5, 3.9, col) +
-      t(cx + 6, cy + 41, statusWords[a], 13, col, 700, "middle", -0.2);
-    taps += acts(
-      "slot" + Math.floor(mins / 30),
-      "Поточний період за графіком",
-      cir(cx, cy, 76, "transparent"),
-    );
+    chart += dialTimer(cx, cy, event, txt, dark ? sub : "#515c72");
+    taps += acts("slot" + Math.floor(mins / 30), event.description, cir(cx, cy, 76, "transparent"));
   } else {
     const total = span(day.total);
     chart +=
@@ -556,8 +602,9 @@ export function render(model) {
   }
   const n = day.off.length,
     extra = Math.max(0, n - 4) * 48;
+  const event = !tab && day.now ? eventView(day, mins, tomorrow, dark) : null;
   const spiral = model.mode !== "scale",
-    lengthen = data ? (spiral ? 267 : 22) : 0;
+    lengthen = data ? (spiral ? 267 : event ? 94 : 22) : 0;
   const bottomY = 808 + extra + lengthen,
     navY = bottomY + 140,
     full = navY + 82;
@@ -593,9 +640,28 @@ export function render(model) {
     const dx = 344 / 24,
       values = [null, jade, red, gold];
     if (spiral) {
-      s += clockFace({ data, mins, tab, day, dark, sub, txt, panel, acc, line, values });
+      s += clockFace({ data, mins, tab, day, event, dark, sub, txt, panel, acc, line, values });
       s += '<g transform="translate(0 ' + lengthen + ')">';
     } else {
+      if (event) {
+        s += acts(
+          "slot" + Math.floor(mins / 30),
+          event.description,
+          rect(32, 433, 344, 60, 13, bg, line, 0.8) +
+            t(46, 454, event.label, 13.2, sub, 700, "start", -0.24) +
+            t(
+              45,
+              483,
+              event.value,
+              event.note ? 18 : 24,
+              event.until ? event.fg : txt,
+              700,
+              "start",
+              -0.65,
+            ) +
+            event.badge(311, 463),
+        );
+      }
       s += '<g transform="translate(0 ' + lengthen + ')">';
       for (let h = 0; h < 2; h++) {
         const y = 415 + h * 47;

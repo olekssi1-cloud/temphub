@@ -1,7 +1,7 @@
 // Run with node --test app/disconnects/schedule.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkTime, countdown, clock, hm, next, parseSchedule, plan } from "./schedule.mjs";
+import { nextEvent, checkTime, countdown, clock, hm, next, parseSchedule, plan } from "./schedule.mjs";
 import { render } from "./graphic.mjs";
 
 const date = "2026-12-13";
@@ -116,4 +116,46 @@ test("previous checks use Kyiv time, show the date across midnight and never cou
   assert.equal(countdown(t + 300_000, t), "5 хв 00 с");
   assert.equal(countdown(t + 100, t), "0 хв 01 с");
   assert.equal(countdown(t, t + 1000), "0 хв 00 с");
+});
+
+test("the dial and timeline share the remaining time, including the switch window", () => {
+  const day = { ...today, slots: "311111111222231111111222231111111222222311111222" };
+  for (const [mins, label, wait, tag] of [
+    [869, "До відключення", "2 год 01 хв", "Є світло"],
+    [989, "До відключення", "1 хв", "Є світло"],
+    [990, "До ввімкнення", "3 год 00 хв", "Без світла"],
+    [1105, "До ввімкнення", "1 год 05 хв", "Без світла"],
+    [1169, "До ввімкнення", "1 хв", "Без світла"],
+    [1170, "Перемикання", "до 30 хв", "до 20:00"],
+    [1175, "Перемикання", "до 25 хв", "до 20:00"],
+    [1200, "До відключення", "2 год 30 хв", "Є світло"],
+  ]) {
+    for (const mode of ["spiral", "scale"])
+      for (const dark of [false, true]) {
+        const svg = render({ day: date, today: day, tab: 0, mode, mins, dark });
+        assert.ok(svg.includes([label, wait, tag, "За графіком"].join(". ")));
+        assert.ok(svg.includes(">" + label + "<"));
+        assert.ok(svg.includes(">" + tag + "<"));
+        if (mode === "scale")
+          assert.ok(svg.includes(">Зараз " + hm(mins) + "<") && svg.includes(">" + wait + "<"));
+        else assert.ok(!svg.includes(">Зараз<"));
+        assert.doesNotMatch(svg, /NaN|undefined/);
+      }
+  }
+});
+
+test("only count beyond midnight when the next publication supports it", () => {
+  const atNight = plan(today, 1435);
+  const schedule = (slots) => ({ day: next(date), slots });
+  assert.equal(nextEvent(atNight, 1435, null).note, "Час невідомий");
+  assert.equal(nextEvent(atNight, 1435, schedule("2".repeat(48))).note, "Час невідомий");
+  assert.equal(nextEvent(atNight, 1435, schedule("221" + "1".repeat(45))).minutes, 65);
+  assert.equal(nextEvent(atNight, 1435, schedule("3" + "1".repeat(47))).minutes, 5);
+  assert.equal(nextEvent(atNight, 1435, schedule("1".repeat(48))).minutes, 5);
+  const continuous = plan({ slots: "1".repeat(48) }, 1435);
+  assert.equal(nextEvent(continuous, 1435, null).note, "Без відключень");
+  assert.equal(nextEvent(continuous, 1435, schedule("112" + "1".repeat(45))).minutes, 65);
+  const tomorrowView = render({ day: date, today, mins: 1105, tomorrow: schedule(slots), tab: 1 });
+  assert.doesNotMatch(tomorrowView, /До відключення|До ввімкнення/);
+  assert.match(tomorrowView, /14 грудня/);
 });
